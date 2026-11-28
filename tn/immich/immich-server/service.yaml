@@ -53,6 +53,9 @@ services:
       - IMMICH_CONFIG_FILE=/config/immich-config.yaml
       # Prometheus metrics on 8081 (api) and 8082 (microservices); scraped as job immich.
       - IMMICH_TELEMETRY_INCLUDE=all
+      # The exporter in v3.4.2 builds an invalid URL from the default "::" bind address,
+      # returning HTTP 400 for every scrape. The Stack's container networks use IPv4.
+      - IMMICH_HOST=0.0.0.0
       # The proxy network (Traefik), so Immich takes the client address from the X-Forwarded-For
       # Traefik sets. Traefik replaces a client-sent X-Forwarded-For from an untrusted peer with
       # that peer's address, so a client cannot spoof it.
