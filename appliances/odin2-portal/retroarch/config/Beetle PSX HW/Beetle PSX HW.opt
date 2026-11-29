@@ -1,0 +1,3 @@
+beetle_psx_hw_renderer = "hardware_vk"
+beetle_psx_hw_internal_resolution = "1x(native)"
+beetle_psx_hw_pgxp_mode = "memory only"

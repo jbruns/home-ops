@@ -1,0 +1,302 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["PyYAML==6.0.4"]
+# ///
+"""Apply the Odin 2 Portal's declared configuration over adb (a Game Appliance, ADR 0022).
+
+The Operator runs this from their own machine with the device connected and USB debugging on; README.md says
+when. It never reads or writes a secret: Argosy's RomM token and the RetroAchievements credentials are made on
+the device and stay there.
+
+Usage:
+  apply install        Download each APK in apps.yaml, check its sha256, and install it.
+  apply push           Merge retroarch/ and device/ into the device (see below).
+  apply pull           Copy the settings made on the device into device/, for a PR.
+  apply pin <app>      Download <app>'s APK at its pinned version and write its sha256 into apps.yaml.
+  apply all            install, then push.
+
+push: each `key = "value"` file (*.cfg, *.opt, *.ini) is merged into the device's copy. A declared key replaces
+the device's value, and every key the repo doesn't declare is kept. Every other file is copied as is.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+APPS = HERE / "apps.yaml"
+CACHE = Path(tempfile.gettempdir()) / "odin2-portal-apks"
+SDCARD = "/sdcard"
+DATA = f"{SDCARD}/Android/data"
+
+# Declared trees, pushed by `push`: local folder -> device folder.
+RETROARCH = (HERE / "retroarch", f"{DATA}/com.retroarch.aarch64/files")
+
+# Settings made on the device, which `pull` copies into device/<name>/ and `push` sends back. Only files matching
+# `keep` are copied, which leaves out RetroAchievements token files and the like.
+@dataclass(frozen=True)
+class Pulled:
+    name: str
+    remote: str
+    keep: str
+
+PULLED = (
+    # About > Export writes it; import it from About > Import after a push. It holds no accounts.
+    Pulled("argosy", SDCARD, r"^argosy-settings\.json$"),
+    Pulled("dolphin", f"{DATA}/org.dolphinemu.dolphinemu/files/Config", r"\.ini$"),
+    Pulled("armsx2", f"{DATA}/com.armsx2/files/inis", r"\.ini$"),
+    Pulled("azahar", f"{DATA}/org.azahar_emu.azahar/files/config", r"\.ini$"),
+    Pulled("ppsspp", f"{DATA}/org.ppsspp.ppsspp/files/PSP/SYSTEM", r"^(ppsspp|controls)\.ini$"),
+)
+DEVICE = HERE / "device"
+
+MERGED = {".cfg", ".opt", ".ini"}
+# A line whose key looks like a credential never leaves the device.
+SECRET_KEY = re.compile(r"(?i)(token|passw|secret|api_?key|cheevos_username|cheevos_password)")
+LINE = re.compile(r'^\s*([^#;\[\s][^=]*?)\s*=\s*(.*?)\s*$')
+
+
+class ApplyError(Exception):
+    pass
+
+
+# --- apps.yaml -------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class App:
+    name: str
+    package: str
+    version: str
+    sha256: str
+    url: str
+
+
+def load_apps(path: Path = APPS) -> dict[str, App]:
+    doc = yaml.safe_load(path.read_text())
+    apps = {}
+    for name, a in doc["apps"].items():
+        version = str(a["version"])
+        if not re.fullmatch(r"[0-9a-f]{64}", str(a["sha256"])):
+            raise ApplyError(f"{name}: sha256 is not 64 hex characters")
+        apps[name] = App(name, a["package"], version, a["sha256"], expand_url(a["url"], version))
+    return apps
+
+
+def expand_url(template: str, version: str) -> str:
+    bare = version.removeprefix("v")
+    return template.format(version=version, version_bare=bare, version_underscored=bare.replace(".", "_"))
+
+
+def set_sha256(text: str, name: str, sha256: str) -> str:
+    """Replace the sha256 line of app `name` in apps.yaml's text, keeping everything else as written."""
+    block = re.compile(rf"(^  {re.escape(name)}:\n(?:    .*\n|\s*\n)*?    sha256: )[0-9a-f]{{64}}", re.M)
+    new, count = block.subn(rf"\g<1>{sha256}", text)
+    if count != 1:
+        raise ApplyError(f"{name}: no sha256 line found in apps.yaml")
+    return new
+
+
+def fetch(app: App) -> Path:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    dest = CACHE / f"{app.name}-{app.version}.apk"
+    if not dest.exists():
+        print(f"downloading {app.name} {app.version}", file=sys.stderr)
+        part = dest.with_suffix(".part")
+        with urllib.request.urlopen(app.url, timeout=60) as r, part.open("wb") as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+        part.rename(dest)
+    return dest
+
+
+def sha256_of(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verified(app: App) -> Path:
+    apk = fetch(app)
+    got = sha256_of(apk)
+    if got != app.sha256:
+        apk.unlink()
+        raise ApplyError(f"{app.name} {app.version}: sha256 is {got}, apps.yaml pins {app.sha256}. "
+                         f"If Renovate just bumped it, check the release and run `apply pin {app.name}`.")
+    return apk
+
+
+# --- key = "value" files ---------------------------------------------------------------------------------------
+
+def parse(text: str) -> dict[str, str]:
+    out = {}
+    for line in text.splitlines():
+        if m := LINE.match(line):
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def merge(device: str, declared: str) -> str:
+    """The device's file with each declared key set to the declared value: replaced where the device has the
+    key (first occurrence; later duplicates are dropped), appended in declared order where it hasn't."""
+    want = parse(declared)
+    seen: set[str] = set()
+    lines = []
+    for line in device.splitlines():
+        m = LINE.match(line)
+        if m and m.group(1) in want:
+            key = m.group(1)
+            if key in seen:
+                continue
+            seen.add(key)
+            lines.append(f"{key} = {want[key]}")
+        else:
+            lines.append(line)
+    lines += [f"{k} = {v}" for k, v in want.items() if k not in seen]
+    return "\n".join(lines) + "\n"
+
+
+def redact(text: str) -> tuple[str, list[str]]:
+    """Drop every line whose key looks like a credential; return the text and the dropped keys."""
+    kept, dropped = [], []
+    for line in text.splitlines():
+        m = LINE.match(line)
+        if m and SECRET_KEY.search(m.group(1)):
+            dropped.append(m.group(1))
+        else:
+            kept.append(line)
+    return "\n".join(kept) + "\n", dropped
+
+
+# --- adb -------------------------------------------------------------------------------------------------------
+
+def adb(*args: str, capture: bool = False, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(["adb", *args], check=check, text=True, capture_output=capture)
+
+
+def remote_read(path: str) -> str | None:
+    r = adb("shell", f"cat '{path}' 2>/dev/null", capture=True, check=False)
+    return r.stdout if r.returncode == 0 else None
+
+
+def remote_write(path: str, text: str) -> None:
+    with tempfile.NamedTemporaryFile("w", suffix=Path(path).suffix, delete=False) as f:
+        f.write(text)
+    try:
+        push_file(Path(f.name), path)
+    finally:
+        Path(f.name).unlink()
+
+
+def push_file(local: Path, remote: str) -> None:
+    adb("shell", f"mkdir -p '{remote.rsplit('/', 1)[0]}'")
+    adb("push", str(local), remote, capture=True)
+
+
+def push_tree(local: Path, remote: str) -> None:
+    for path in sorted(p for p in local.rglob("*") if p.is_file()):
+        target = f"{remote}/{path.relative_to(local).as_posix()}"
+        if path.suffix in MERGED:
+            current = remote_read(target) or ""
+            remote_write(target, merge(current, path.read_text()))
+            print(f"merged {target}", file=sys.stderr)
+        else:
+            push_file(path, target)
+            print(f"pushed {target}", file=sys.stderr)
+
+
+def require_device() -> None:
+    r = adb("get-state", capture=True, check=False)
+    if r.returncode != 0 or r.stdout.strip() != "device":
+        raise ApplyError("no device: connect it with USB debugging on, then `adb devices` should list it")
+
+
+# --- commands --------------------------------------------------------------------------------------------------
+
+def cmd_install() -> None:
+    require_device()
+    for app in load_apps().values():
+        apk = verified(app)
+        print(f"installing {app.name} {app.version}", file=sys.stderr)
+        adb("install", "-r", str(apk))
+        if adb("shell", "pm", "path", app.package, capture=True, check=False).returncode != 0:
+            raise ApplyError(f"{app.name}: installed, but package {app.package} isn't there; fix apps.yaml")
+
+
+def cmd_push() -> None:
+    require_device()
+    local, remote = RETROARCH
+    if remote_read(f"{remote}/retroarch.cfg") is None:
+        raise ApplyError("RetroArch has no retroarch.cfg yet: open RetroArch once, quit it, and run push again")
+    push_tree(local, remote)
+    for p in PULLED:
+        if (DEVICE / p.name).is_dir():
+            push_tree(DEVICE / p.name, p.remote)
+
+
+def cmd_pull() -> None:
+    require_device()
+    for p in PULLED:
+        listing = adb("shell", f"ls -1 '{p.remote}' 2>/dev/null", capture=True, check=False).stdout.split()
+        names = [n for n in listing if re.search(p.keep, n)]
+        if not names:
+            print(f"skipped {p.name}: nothing matching in {p.remote}", file=sys.stderr)
+            continue
+        for n in names:
+            text = remote_read(f"{p.remote}/{n}") or ""
+            if Path(n).suffix in MERGED:
+                text, dropped = redact(text)
+                for key in dropped:
+                    print(f"left out {p.name}/{n}: {key}", file=sys.stderr)
+            dest = DEVICE / p.name / n
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(text)
+            print(f"pulled {dest.relative_to(HERE)}", file=sys.stderr)
+
+
+def cmd_pin(name: str) -> None:
+    apps = load_apps()
+    if name not in apps:
+        raise ApplyError(f"no app {name!r} in apps.yaml")
+    app = apps[name]
+    (CACHE / f"{app.name}-{app.version}.apk").unlink(missing_ok=True)
+    digest = sha256_of(fetch(app))
+    APPS.write_text(set_sha256(APPS.read_text(), name, digest))
+    print(f"{name} {app.version}: {digest}", file=sys.stderr)
+
+
+def main(argv: list[str]) -> int:
+    try:
+        match argv:
+            case ["install"]:
+                cmd_install()
+            case ["push"]:
+                cmd_push()
+            case ["pull"]:
+                cmd_pull()
+            case ["pin", name]:
+                cmd_pin(name)
+            case ["all"]:
+                cmd_install()
+                cmd_push()
+            case _:
+                print(__doc__, file=sys.stderr)
+                return 2
+    except (ApplyError, subprocess.CalledProcessError, OSError) as exc:
+        print(f"apply: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

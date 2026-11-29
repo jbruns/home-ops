@@ -25,7 +25,7 @@ Never register `/data/games` itself, or `switch/`: the mount reaches them, but n
 
 Stage Select runs as `stage-select` (uid 4015, group `media`), with group `gaming` added. Group `gaming` owns the Games
 tree, and `host/truenas/storage.yaml` declares its modes: setgid folders, `2770`, with a default ACL that keeps it
-group-writable (ADR 0009). New files then take group `gaming`, so RomM and the game appliances can read them.
+group-writable (ADR 0009). New files then take group `gaming`, so RomM, and Game Appliances that cannot use RomM, can read them.
 
 The exception is each `.stage-select` folder, inside a Source Set or a Library Folder, and every folder under it (e.g.
 `retained/`). Stage Select uses one only if its own uid owns it and its mode is exactly `700`. Otherwise it refuses the

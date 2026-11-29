@@ -145,6 +145,10 @@ _Avoid_: Game host, dedicated server (when meaning the Service)
 A desktop the Operator builds, with this repo's bootstrap script, for Players to play on the Game Servers. It is not a Host.
 _Avoid_: Client, rig, LAN machine
 
+**Game Appliance**:
+A device that plays games from the Games Library, configured by this repo, that is neither a Host nor a Game PC (e.g. the Odin 2 Portal). It belongs to one person, and when it uses RomM, RomM alone delivers its games and holds its saves, so losing it loses nothing that has synced.
+_Avoid_: Emulator appliance, gaming appliance, handheld, device, client
+
 **Player**:
 A person who plays on the Game Servers. Players are named only in SOPS-encrypted files, never in plaintext.
 _Avoid_: User, kid, gamer

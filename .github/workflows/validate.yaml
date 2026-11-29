@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 -m pip install --quiet --requirement tools/requirements-test.txt
-      - run: python3 -m pytest tools host
+      - run: python3 -m pytest tools host appliances
 
   # Every input as an explicit --path, so a moved or missing component fails instead of being skipped, and every
   # privacy allowlist pattern as a --privacy-allow.
