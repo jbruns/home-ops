@@ -76,6 +76,16 @@
         "tools/agent-skills/setup-agent-skills"
       ],
       "groupName": "Repo Tooling agent-skills"
+    },
+    {
+      "description": "Game Appliance APKs (appliances/): never automerged, since they're applied by hand over adb; a bump without an asset digest needs `apply pin`",
+      "matchFileNames": [
+        "appliances/**"
+      ],
+      "automerge": false,
+      "prBodyNotes": [
+        "If this PR didn't change `sha256`, run `./apply pin <app>` in the appliance's folder and push the new hash before merging. After merging, run `./apply install` with the device connected (its README)."
+      ]
     }
   ],
   "docker-compose": {
@@ -125,6 +135,26 @@
       "datasourceTemplate": "github-tags",
       "depNameTemplate": "jbruns/homelab-components",
       "versioningTemplate": "regex:^agent-skills-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Game Appliance APKs from GitHub release assets: version and the asset's sha256",
+      "managerFilePatterns": [
+        "/^appliances/[^/]+/apps\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>github-release-attachments) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?\\n\\s+version: (?<currentValue>\\S+)\\n\\s+sha256: (?<currentDigest>[0-9a-f]{64})"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Game Appliance APKs downloaded elsewhere: version only, the hash comes from `apply pin`",
+      "managerFilePatterns": [
+        "/^appliances/[^/]+/apps\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>github-releases) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?\\n\\s+version: (?<currentValue>\\S+)\\n"
+      ]
     }
   ]
 }

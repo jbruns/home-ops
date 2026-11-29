@@ -55,7 +55,7 @@ users:
     shell: /usr/sbin/nologin
     smb: true
   gaming:
-    purpose: Gaming appliances log in as this to read the Games Library over SMB; the share gives it READ only, so it can't write.
+    purpose: Game Appliances that cannot use RomM log in as this to read the Games Library over SMB (ADR 0022); the share gives it READ only, so it can't write.
     uid: 1014
     group: gaming
     groups: [builtin_users]

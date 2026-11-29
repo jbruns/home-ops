@@ -1,0 +1,59 @@
+# The apps on the Odin 2 Portal, a Game Appliance (ADR 0022), each pinned by version and the sha256 of its APK.
+# `apply install` downloads each APK, refuses one whose hash differs, and installs it over adb.
+#
+# Renovate bumps `version`. For a GitHub release asset (datasource github-release-attachments) it also updates
+# `sha256`. For the other downloads it can't: on its PR, run `./apply pin <app>` and push the new hash; until
+# then `apply install` refuses that app. `url` is a template: {version} is `version`, {version_bare} is it
+# without a leading v, {version_underscored} is that with dots as underscores.
+#
+# Keep the order of `# renovate:`, `version:` and `sha256:` lines as they are: renovate.json matches them in order.
+
+apps:
+  argosy:
+    purpose: Home launcher and the only RomM client; delivers games and BIOS, syncs saves and states.
+    package: com.nendo.argosy
+    # renovate: datasource=github-release-attachments depName=rommapp/argosy-launcher
+    version: v3.1.1
+    sha256: 144aaff9f7c40c71af9e3b5b22b5d1961594bd34feaa552e8f9c2f033008a7f7
+    url: https://github.com/rommapp/argosy-launcher/releases/download/{version}/argosy-{version}-arm64.apk
+
+  retroarch:
+    purpose: Every libretro platform. The aarch64 build, not Play's, which is over a year behind and lacks Android WebDAV.
+    package: com.retroarch.aarch64
+    # renovate: datasource=github-releases depName=libretro/RetroArch
+    version: v1.22.2
+    sha256: 7bd5d208dfe93cc8e2ea6c04608948ce1a045980f160a58ca2d0993aa20ad213
+    url: https://buildbot.libretro.com/stable/{version_bare}/android/RetroArch_aarch64.apk
+
+  ppsspp:
+    purpose: PSP. Argosy syncs its saves and states.
+    package: org.ppsspp.ppsspp
+    # renovate: datasource=github-releases depName=hrydgard/ppsspp
+    version: v1.20.4
+    sha256: dd702a31270ecd68db37afee311d6efe08b1d4da9601d2750ce1a73bbd316c3f
+    url: https://www.ppsspp.org/files/{version_underscored}/ppsspp.apk
+
+  dolphin:
+    purpose: GameCube and Wii. Argosy syncs its saves; states stay on the device.
+    package: org.dolphinemu.dolphinemu
+    # renovate: datasource=none (Dolphin's tags carry letter suffixes, e.g. 2609b, which no Renovate versioning
+    # sorts; bump it by hand: set version from its download page, then `./apply pin dolphin`)
+    version: 2609b
+    sha256: 9171e6d39a8d691e5a1fe1e518c56f909768fa837ee21437a06241f87f4b5130
+    url: https://dl.dolphin-emu.org/releases/{version}/dolphin-{version}.apk
+
+  armsx2:
+    purpose: PS2. Argosy syncs its memory cards (ADR 0022 picks it over NetherSX2); states stay on the device.
+    package: com.armsx2
+    # renovate: datasource=github-release-attachments depName=ARMSX2/ARMSX2 versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
+    version: 2.9.7
+    sha256: 61b3e6d028178b0d0a7f65621e90a95f5e0f59ecf3fd8d278d75beb23ad5de3f
+    url: https://github.com/ARMSX2/ARMSX2/releases/download/{version}/ARMSX2-{version}-a13-armv8.2-sdk33.apk
+
+  azahar:
+    purpose: 3DS. The vanilla build (the googleplay one is another package Argosy doesn't sync). States stay on the device.
+    package: org.azahar_emu.azahar
+    # renovate: datasource=github-release-attachments depName=azahar-emu/azahar versioning=regex:^(?<major>\d+)\.(?<minor>\d+)(\.(?<patch>\d+))?$
+    version: 2127.0.1
+    sha256: 54b22d5c6c25383944b99806b8722fd0f738e42eaccd8cea9fc11695081ef196
+    url: https://github.com/azahar-emu/azahar/releases/download/{version}/azahar-android-vanilla-{version}.apk

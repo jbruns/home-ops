@@ -53,7 +53,7 @@ smb_shares:
     path: /mnt/andromeda/retronas
     share_acl: [operator]  # the relay reaches it over NFS, so no other login needs it
   games:
-    purpose: The Operator curates the Games Library; gaming appliances read it as gaming.
+    purpose: The Operator curates the Games Library; Game Appliances that cannot use RomM read it as gaming (ADR 0022).
     path: /mnt/andromeda/games
     share_acl: [operator, gaming read]  # gaming gets READ, which alone keeps it from writing: its group may write the tree
   tv-ingest:
