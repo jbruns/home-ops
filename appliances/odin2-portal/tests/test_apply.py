@@ -88,3 +88,19 @@ def test_declared_retroarch_files_parse_and_hold_no_credentials():
         keys = apply.parse(p.read_text())
         assert keys, p
         assert not [k for k in keys if apply.SECRET_KEY.search(k)], p
+
+
+def test_fetch_sends_its_own_user_agent(tmp_path, monkeypatch):
+    """ppsspp.org answers Python's default User-Agent with 403."""
+    import io
+    seen = {}
+
+    def fake_urlopen(request, timeout):
+        seen["ua"] = request.get_header("User-agent")
+        return io.BytesIO(b"apk")
+
+    monkeypatch.setattr(apply, "CACHE", tmp_path)
+    monkeypatch.setattr(apply.urllib.request, "urlopen", fake_urlopen)
+    app = apply.App("x", "p", "1", "a" * 64, "https://example.invalid/x.apk")
+    assert apply.fetch(app).read_bytes() == b"apk"
+    assert seen["ua"] == apply.USER_AGENT
