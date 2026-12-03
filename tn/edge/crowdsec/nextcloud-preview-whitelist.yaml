@@ -1,0 +1,18 @@
+# Nextcloud's own 404 and 403 answers to preview requests never count toward a scenario (#950). Nextcloud's
+# iOS app asks for previews of a whole folder at once, and Nextcloud answers 404 for every file it has no
+# preview for, or 403 for one it won't show (100 in two seconds on Dec 3). The hub's http-probing reads that as
+# a scan and bans the phone's address, and with it every device behind that address. Matched by router name,
+# as immich-login-bf.yaml is, so no domain is named and every other Nextcloud path keeps full coverage;
+# Nextcloud's routers are named nextcloud-*. GET only.
+name: homeops/nextcloud-preview-whitelist
+description: "Missing or refused Nextcloud previews are not probing"
+whitelist:
+  reason: "Nextcloud preview not found or refused"
+  expression:
+    - >-
+      evt.Meta.log_type == 'http_access-log' &&
+      evt.Meta.traefik_router_name startsWith 'nextcloud-' &&
+      evt.Meta.http_verb == 'GET' &&
+      evt.Meta.http_status in ['403', '404'] &&
+      evt.Unmarshaled.traefik.OriginStatus in [403, 404] &&
+      Split(evt.Meta.http_path, '?')[0] matches '^/+index\\.php/+core/+preview(\\.png)?/*$'

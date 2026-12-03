@@ -51,6 +51,17 @@ services:
         source: ./romm-api-whitelist.yaml
         target: /etc/crowdsec/parsers/s02-enrich/romm-api-whitelist.yaml
         read_only: true
+      # The bouncer's own 403s don't count, so a ban can't renew itself from a client's retries (#950).
+      - type: bind
+        source: ./bouncer-403-whitelist.yaml
+        target: /etc/crowdsec/parsers/s02-enrich/bouncer-403-whitelist.yaml
+        read_only: true
+      # Nextcloud's 404/403 answers to preview requests don't count: its iOS app asks for a folder's previews
+      # at once (#950).
+      - type: bind
+        source: ./nextcloud-preview-whitelist.yaml
+        target: /etc/crowdsec/parsers/s02-enrich/nextcloud-preview-whitelist.yaml
+        read_only: true
       # Local scenarios, loaded alongside the hub's.
       - type: bind
         source: ./immich-login-bf.yaml
