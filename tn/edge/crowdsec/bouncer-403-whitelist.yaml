@@ -1,0 +1,17 @@
+# The bouncer's own 403s never count toward a scenario (#950). While an address is banned, the bouncer answers
+# every request from it with 403, and Traefik logs those to the same access log CrowdSec reads. A client that
+# keeps retrying (a phone syncing photos, Argosy syncing a Game Appliance) then reads as probing or a 403 brute
+# force, and is banned again as each ban ends, for days. Every other device behind that address loses every
+# Exposed Service too.
+# A 403 the bouncer returns never reached a Service (OriginStatus 0) and has an empty body. A Service's own
+# 403s, and forward-auth 403s from the IdP (which return a page), still count.
+name: homeops/bouncer-403-whitelist
+description: "The CrowdSec bouncer's own 403 responses are not evidence of an attack"
+whitelist:
+  reason: "403 returned by the CrowdSec bouncer"
+  expression:
+    - >-
+      evt.Meta.log_type == 'http_access-log' &&
+      evt.Meta.http_status == '403' &&
+      evt.Unmarshaled.traefik.OriginStatus == 0 &&
+      evt.Unmarshaled.traefik.DownstreamContentSize == 0
