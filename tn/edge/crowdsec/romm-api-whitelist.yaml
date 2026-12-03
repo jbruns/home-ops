@@ -1,0 +1,18 @@
+# Successful RomM API and asset responses never count toward a scenario. A RomM client (Argosy on a Game
+# Appliance, ADR 0022) syncing away from home makes bursts of authenticated GETs, such as BIOS downloads
+# (/api/firmware/<id>/content/*.bin), that the hub's http-crawl-non_statics reads as a crawler, and bans the
+# client's address. A scan of RomM still counts: without a token, its API answers 401, 403 or 404, never 2xx.
+# Matched by router name, as immich-login-bf.yaml is, so no domain is named and every other Service keeps
+# full coverage; RomM's routers are named romm-*. Only GET and HEAD: uploads aren't what the crawl
+# scenarios count, and a successful write should stay visible to every scenario.
+name: homeops/romm-api-whitelist
+description: "Successful RomM API and asset responses are not crawling or probing"
+whitelist:
+  reason: "successful RomM API or asset response"
+  expression:
+    - >-
+      evt.Meta.log_type == 'http_access-log' &&
+      evt.Meta.traefik_router_name startsWith 'romm-' &&
+      evt.Meta.http_verb in ['GET', 'HEAD'] &&
+      evt.Meta.http_status in ['200', '206', '304'] &&
+      Split(evt.Meta.http_path, '?')[0] matches '^/+(api|assets/romm)/'
