@@ -874,6 +874,8 @@ def dispatcharr():
             t("max by (account_name) (dispatcharr_profile_connections)", "{{account_name}}", "A")],
             ds=REMOTE, defaults={"decimals": 0}),
 
+        *reliability_rows(t),
+
         row("Container"),
         timeseries("CPU", [t(f"sum(rate(container_cpu_usage_seconds_total{{{container}}}[{rate}]))", "CPU cores")],
                    ds=REMOTE),
@@ -884,7 +886,194 @@ def dispatcharr():
                                                           "custom.fillOpacity": 0})]),
     ]
     return dashboard("dispatcharr", "Dispatcharr", panels, links=DASH_LINKS, time="now-6h",
-                     desc="Dispatcharr live channels, ffmpeg speed, providers and container (exporter plugin, remote Prometheus).")
+                     desc="Dispatcharr live channels, ffmpeg speed, providers, Live TV reliability and container "
+                          "(exporter plugin, dispatcharr-reliability, remote Prometheus).")
+
+
+# The Live TV Reliability Report's figures (#952), from the recording rules and dispatcharr-reliability's metrics
+# on the remote Prometheus, computed as the report computes them: minutes are a rule summed at a one-minute step
+# over the time range; coverage and Availability divide by the range's minutes, so gaps count against them.
+R = "dispatcharr_reliability_"
+WATCHED, HEALTHY = "channel:dispatcharr_watched:bool", "channel:dispatcharr_healthy:bool"
+BUFFERING, SLOW = "channel:dispatcharr_buffering:bool", "channel:dispatcharr_slow:bool"
+ON_BACKUP = "channel:dispatcharr_on_backup:bool"
+EVENTS = "dispatcharr:events:increase1m"
+USAGE = "provider:dispatcharr_connection_usage:ratio"
+EVENT_CHANNELS = f'{R}channel_info{{event="1"}}'
+CONNECT_FAILURES = 'event="channel_error", reason=~"connection_failed|connection_exception"'
+
+
+def minutes(expr, by, window="$__range"):
+    """Minutes `expr` (1/0 per minute) was 1 over `window`, summed by `by`."""
+    return f"sum by ({by}) (sum_over_time({expr}[{window}:1m]))"
+
+
+def range_share(rule):
+    return f"sum(sum_over_time({rule}[$__range:1m])) / ($__range_s / 60)"
+
+
+def reliability_rows(t):
+    hidden = {"custom.hidden": True}
+    share_steps = {"mode": "absolute", "steps": [
+        {"color": "red", "value": None}, {"color": "orange", "value": 0.9}, {"color": "green", "value": 0.95}]}
+    colored = {"custom.cellOptions": cell_color("color-text")}
+    not_event = f"unless on (channel_uuid) {EVENT_CHANNELS}"
+    unsourced = f"({R}channel_sources == 0) {not_event}"
+    single = (f"({R}channel_providers == 1 and on (channel_uuid) {R}channel_other_sources == 0) {not_event}")
+    no_guide = f"({R}channel_guide_assigned == 0) {not_event}"
+    names = f"max by (channel_uuid, channel_number, channel_name) ({R}channel_info)"
+
+    def flag(expr):  # 1 for each Channel `expr` selects, as a table column
+        return f"max by (channel_uuid) ({expr}) * 0 + 1"
+
+    def ratio(part, whole, by="provider"):
+        return f"{minutes(part, by)} / {minutes(whole, by)}"
+
+    return [
+        row("Reliability"),
+        stat("Data coverage", range_share("dispatcharr:reliability_coverage:bool"), w=4, unit="percentunit",
+             decimals=1, steps=share_steps, ds=REMOTE,
+             desc="Share of the time range both the exporter plugin and dispatcharr-reliability were scraped. "
+                  "Under 95% the report flags its figures as partial."),
+        stat("Availability", range_share("dispatcharr:uptime:bool"), w=4, unit="percentunit", decimals=2,
+             steps=AVAILABILITY_STEPS, ds=REMOTE, desc="Dispatcharr's Uptime over the time range."),
+        stat("Restarts", "changes(dispatcharr:start_time:seconds[$__range])", w=4, steps=count_steps("orange"),
+             ds=REMOTE),
+        stat("Peak memory", "max_over_time(dispatcharr:memory_usage:ratio[$__range])", w=4, unit="percentunit",
+             steps=[{"color": "green", "value": None}, {"color": "orange", "value": 0.8},
+                    {"color": "red", "value": 0.95}], ds=REMOTE, desc="Working set over its limit."),
+        stat("Watched", f"sum(sum_over_time({WATCHED}[$__range:1m])) * 60 or vector(0)", w=4, unit="s",
+             ds=REMOTE, desc="Channel-time with at least one viewer, across Channels."),
+        stat("Healthy", f"sum(sum_over_time({HEALTHY}[$__range:1m])) / sum(sum_over_time({WATCHED}[$__range:1m]))",
+             w=4, unit="percentunit", decimals=1, steps=share_steps, ds=REMOTE,
+             desc="Share of watched time not buffering and not under 0.95x real time."),
+        table("Providers over the time range", [
+            t(f"{minutes(WATCHED, 'provider')} * 60", ref="A", instant=True, table=True),
+            t(ratio(HEALTHY, WATCHED), ref="B", instant=True, table=True),
+            t(f"sum by (provider) (sum_over_time({HEALTHY}[28d:5m] offset $__range))"
+              f" / sum by (provider) (sum_over_time({WATCHED}[28d:5m] offset $__range))", ref="C", instant=True, table=True),
+            t(minutes(BUFFERING, "provider"), ref="D", instant=True, table=True),
+            t(minutes(SLOW, "provider"), ref="E", instant=True, table=True),
+            t(f'sum by (provider) (sum_over_time({EVENTS}{{event="channel_failover"}}[$__range:1m]))',
+              ref="F", instant=True, table=True),
+            t(f"sum by (provider) (sum_over_time({EVENTS}{{{CONNECT_FAILURES}}}[$__range:1m]))",
+              ref="G", instant=True, table=True),
+            t(f"max by (provider) (max_over_time({USAGE}[$__range]))", ref="H", instant=True, table=True),
+            t(minutes(f"({USAGE} >= bool 1)", "provider"), ref="I", instant=True, table=True),
+            t(minutes("provider:dispatcharr_refresh_error:bool", "provider"), ref="J", instant=True, table=True),
+        ], {"Value #A": "Watched", "Value #B": "Healthy", "Value #C": "4-week healthy", "Value #D": "Buffering min",
+            "Value #E": "Slow min", "Value #F": "Failovers away", "Value #G": "Connect failures",
+            "Value #H": "Peak connections", "Value #I": "Min at limit", "Value #J": "Refresh error min"},
+            w=24, h=6, join="provider", ds=REMOTE,
+            desc="As the Reliability Report scores each Provider: minutes count against the Provider of the Source "
+                 "playing; failovers against the Provider switched away from. The 4-week baseline is the 28 days "
+                 "before the time range.",
+            overrides=[column_override("Watched", unit="s"),
+                       *(column_override(c, unit="percentunit", decimals=1, thresholds=share_steps, **colored)
+                         for c in ("Healthy", "4-week healthy")),
+                       column_override("Peak connections", unit="percentunit")]),
+        timeseries("Healthy share by Provider (hourly)", [
+            t(f"{minutes(HEALTHY, 'provider', '1h')} / {minutes(WATCHED, 'provider', '1h')}", "{{provider}}")],
+            unit="percentunit", ds=REMOTE, defaults={"thresholds": share_steps, "min": 0, "max": 1},
+            custom={"thresholdsStyle": {"mode": "dashed"}}),
+        timeseries("Unhealthy minutes by Provider (hourly)", [
+            t(minutes(BUFFERING, "provider", "1h"), "{{provider}} buffering", "A"),
+            t(minutes(SLOW, "provider", "1h"), "{{provider}} slow", "B")], stack=True, ds=REMOTE),
+        timeseries("Channel events by Provider", [
+            t(f'sum by (provider, event) ({EVENTS}{{event=~"channel_.*|stream_switch"}})', "{{provider}} {{event}}")],
+            stack=True, ds=REMOTE, custom={"drawStyle": "bars"},
+            desc="Pushed by Dispatcharr Connect, per minute. Failovers and switches count against the Provider left."),
+        timeseries("Connection use by Provider", [t(f"max by (provider) ({USAGE})", "{{provider}}")],
+                   unit="percentunit", ds=REMOTE, defaults={"min": 0}),
+
+        row("Events"),
+        table("Watched now", [
+            t(f"max by (channel_uuid, channel_number, channel_name, provider) ({WATCHED} == 1)",
+              ref="A", instant=True, table=True),
+            t(f"max by (channel_uuid, title) ({R}live_program)", ref="B", instant=True, table=True),
+            t(flag(EVENT_CHANNELS), ref="C", instant=True, table=True),
+            t(flag(f"({R}channel_providers == 1 and on (channel_uuid) {R}channel_other_sources == 0)"),
+              ref="D", instant=True, table=True),
+            t(f"max by (channel_uuid) ({ON_BACKUP})", ref="E", instant=True, table=True),
+            t(f"max by (channel_uuid) ({HEALTHY})", ref="F", instant=True, table=True),
+        ], {"Value #A": "n", "title": "Program", "Value #B": "p", "Value #C": "Event Channel",
+            "Value #D": "Single-Provider", "Value #E": "On backup", "Value #F": "Healthy"},
+            w=24, h=6, join="channel_uuid", sort="channel_number", ds=REMOTE,
+            desc="Channels with a viewer now, the guide's live program, and whether one Provider failing loses them.",
+            overrides=[column_override("channel_uuid", **hidden), column_override("n", **hidden),
+                       column_override("p", **hidden),
+                       *(column_override(c, mappings=[{"type": "value", "options": {
+                           "1": {"text": "yes", "color": color, "index": 0}}}], **colored)
+                         for c, color in (("Event Channel", "blue"), ("Single-Provider", "orange"),
+                                          ("On backup", "orange"))),
+                       column_override("Healthy", mappings=[{"type": "value", "options": {
+                           "1": {"text": "yes", "color": "green", "index": 0},
+                           "0": {"text": "no", "color": "red", "index": 1}}}], **colored)]),
+        table("Watched Channels over the time range", [
+            t(f"{minutes(WATCHED, 'channel_uuid, channel_number, channel_name')} * 60",
+              ref="A", instant=True, table=True),
+            t(f"{minutes(HEALTHY, 'channel_uuid')} / {minutes(WATCHED, 'channel_uuid')}", ref="B", instant=True, table=True),
+            t(minutes(BUFFERING, "channel_uuid"), ref="C", instant=True, table=True),
+            t(f'sum by (channel_uuid) (sum_over_time({EVENTS}{{event="channel_failover"}}[$__range:1m]))',
+              ref="D", instant=True, table=True),
+            t(f"count by (channel_uuid) ({minutes(WATCHED, 'channel_uuid, provider')} > 0)",
+              ref="E", instant=True, table=True),
+        ], {"Value #A": "Watched", "Value #B": "Healthy", "Value #C": "Buffering min", "Value #D": "Failovers",
+            "Value #E": "Providers"}, w=24, h=8, join="channel_uuid", sort="Watched", ds=REMOTE,
+            desc="Per Channel. The report groups these into Events by time and guide title.",
+            overrides=[column_override("channel_uuid", **hidden), column_override("Watched", unit="s"),
+                       column_override("Healthy", unit="percentunit", decimals=1, thresholds=share_steps, **colored)]),
+
+        row("Guide"),
+        table("Guide Sources", [
+            t(f"max by (guide_source, status) ({R}guide_source_status == 1)", ref="A", instant=True, table=True),
+            t(minutes("guide_source:dispatcharr_refresh_error:bool", "guide_source"), ref="B", instant=True, table=True),
+            t(f"max by (guide_source) (time() - {R}guide_source_updated_timestamp_seconds)",
+              ref="C", instant=True, table=True),
+            t(f"max by (guide_source) (max_over_time((time() - {R}guide_source_updated_timestamp_seconds)[$__range:5m]))",
+              ref="D", instant=True, table=True),
+            t(f"count by (guide_source) ({R}channel_guide_programs {not_event})", ref="E", instant=True, table=True),
+            t(f"count by (guide_source) (({R}channel_guide_programs > 0) {not_event})", ref="F", instant=True, table=True),
+        ], {"Value #A": "n", "Value #B": "Error min", "Value #C": "Since update", "Value #D": "Worst staleness",
+            "Value #E": "Channels", "Value #F": "With programs"}, w=24, h=7, join="guide_source", ds=REMOTE,
+            desc="Status now; minutes in error and the longest gap since an update over the time range; Channels "
+                 "(event Channels aside) whose guide comes from it, and how many have programs ahead.",
+            overrides=[column_override("n", **hidden),
+                       *(column_override(c, unit="s") for c in ("Since update", "Worst staleness")),
+                       column_override("status", mappings=[{"type": "value", "options": {
+                           "success": {"color": "green", "index": 0}, "error": {"color": "red", "index": 1}}}],
+                           **colored)]),
+
+        row("Worklist"),
+        stat("Unsourced Channels", f"count({unsourced}) or vector(0)", w=4, steps=count_steps("orange"), ds=REMOTE,
+             desc="Channels with no Source (event Channels aside)."),
+        stat("Single-Provider Channels", f"count({single}) or vector(0)", w=4, steps=count_steps("orange"),
+             ds=REMOTE, desc="Every Source from one Provider (event Channels aside)."),
+        stat("Channels without guide", f"count({no_guide}) or vector(0)", w=4, steps=count_steps("orange"),
+             ds=REMOTE),
+        stat("Providers expiring < 14 d",
+             "count((provider:dispatcharr_expiry_timestamp_seconds:min - time()) < 14 * 86400) or vector(0)",
+             w=4, steps=count_steps("red"), ds=REMOTE),
+        stat("Minutes at a connection limit", f"sum({minutes(f'({USAGE} >= bool 1)', 'provider')}) or vector(0)",
+             w=4, steps=count_steps("orange"), ds=REMOTE, desc="Over the time range, across Providers."),
+        stat("Guide Sources in error", "sum(guide_source:dispatcharr_refresh_error:bool) or vector(0)", w=4,
+             steps=count_steps("red"), ds=REMOTE),
+        table("Channels to fix", [
+            t(f"{names} and on (channel_uuid) ({unsourced} or {single} or {no_guide})",
+              ref="A", instant=True, table=True),
+            t(f"max by (channel_uuid) ({R}channel_sources)", ref="B", instant=True, table=True),
+            t(f"max by (channel_uuid) ({R}channel_providers)", ref="C", instant=True, table=True),
+            t(flag(no_guide), ref="D", instant=True, table=True),
+            t(f"{minutes(WATCHED, 'channel_uuid')} * 60", ref="E", instant=True, table=True),
+        ], {"Value #A": "n", "Value #B": "Sources", "Value #C": "Providers", "Value #D": "No guide",
+            "Value #E": "Watched"}, w=24, h=10, join="channel_uuid", sort="channel_number", ds=REMOTE,
+            desc="Unsourced, Single-Provider or guide-less Channels, event Channels aside. Watched is over the time "
+                 "range: the report ranks its worklist by it.",
+            overrides=[column_override("channel_uuid", **hidden), column_override("n", **hidden),
+                       column_override("Watched", unit="s"),
+                       column_override("No guide", mappings=[{"type": "value", "options": {
+                           "1": {"text": "yes", "color": "orange", "index": 0}}}], **colored)]),
+    ]
 
 
 DASHBOARDS = {"overview": overview, "service": service, "machine": machine, "dependencies": dependencies,

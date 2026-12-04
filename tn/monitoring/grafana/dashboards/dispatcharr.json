@@ -1,7 +1,7 @@
 {
   "uid": "dispatcharr",
   "title": "Dispatcharr",
-  "description": "Dispatcharr live channels, ffmpeg speed, providers and container (exporter plugin, remote Prometheus).",
+  "description": "Dispatcharr live channels, ffmpeg speed, providers, Live TV reliability and container (exporter plugin, dispatcharr-reliability, remote Prometheus).",
   "tags": [
     "home-ops"
   ],
@@ -1332,7 +1332,7 @@
     },
     {
       "type": "row",
-      "title": "Container",
+      "title": "Reliability",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -1342,6 +1342,2244 @@
         "y": 39
       },
       "id": 19
+    },
+    {
+      "type": "stat",
+      "title": "Data coverage",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum(sum_over_time(dispatcharr:reliability_coverage:bool[$__range:1m])) / ($__range_s / 60)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "percentunit",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "red",
+                  "value": null
+                },
+                {
+                  "color": "orange",
+                  "value": 0.9
+                },
+                {
+                  "color": "green",
+                  "value": 0.95
+                }
+              ]
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "Share of the time range both the exporter plugin and dispatcharr-reliability were scraped. Under 95% the report flags its figures as partial.",
+      "id": 20
+    },
+    {
+      "type": "stat",
+      "title": "Availability",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum(sum_over_time(dispatcharr:uptime:bool[$__range:1m])) / ($__range_s / 60)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 4,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "percentunit",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.99
+              },
+              {
+                "color": "green",
+                "value": 0.999
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "Dispatcharr's Uptime over the time range.",
+      "id": 21
+    },
+    {
+      "type": "stat",
+      "title": "Restarts",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "changes(dispatcharr:start_time:seconds[$__range])",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 8,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 22
+    },
+    {
+      "type": "stat",
+      "title": "Peak memory",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max_over_time(dispatcharr:memory_usage:ratio[$__range])",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 12,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.95
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "Working set over its limit.",
+      "id": 23
+    },
+    {
+      "type": "stat",
+      "title": "Watched",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum(sum_over_time(channel:dispatcharr_watched:bool[$__range:1m])) * 60 or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 16,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "Channel-time with at least one viewer, across Channels.",
+      "id": 24
+    },
+    {
+      "type": "stat",
+      "title": "Healthy",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum(sum_over_time(channel:dispatcharr_healthy:bool[$__range:1m])) / sum(sum_over_time(channel:dispatcharr_watched:bool[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 20,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "percentunit",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "red",
+                  "value": null
+                },
+                {
+                  "color": "orange",
+                  "value": 0.9
+                },
+                {
+                  "color": "green",
+                  "value": 0.95
+                }
+              ]
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "Share of watched time not buffering and not under 0.95x real time.",
+      "id": 25
+    },
+    {
+      "type": "table",
+      "title": "Providers over the time range",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(channel:dispatcharr_watched:bool[$__range:1m])) * 60",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(channel:dispatcharr_healthy:bool[$__range:1m])) / sum by (provider) (sum_over_time(channel:dispatcharr_watched:bool[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(channel:dispatcharr_healthy:bool[28d:5m] offset $__range)) / sum by (provider) (sum_over_time(channel:dispatcharr_watched:bool[28d:5m] offset $__range))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(channel:dispatcharr_buffering:bool[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(channel:dispatcharr_slow:bool[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(dispatcharr:events:increase1m{event=\"channel_failover\"}[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(dispatcharr:events:increase1m{event=\"channel_error\", reason=~\"connection_failed|connection_exception\"}[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (provider) (max_over_time(provider:dispatcharr_connection_usage:ratio[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time((provider:dispatcharr_connection_usage:ratio >= bool 1)[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "J",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(provider:dispatcharr_refresh_error:bool[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 6,
+        "x": 0,
+        "y": 44
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watched"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Healthy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.9
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.95
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4-week healthy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.9
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.95
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peak connections"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "description": "As the Reliability Report scores each Provider: minutes count against the Provider of the Source playing; failovers against the Provider switched away from. The 4-week baseline is the 28 days before the time range.",
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "provider",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true,
+              "Time 9": true
+            },
+            "renameByName": {
+              "Value #A": "Watched",
+              "Value #B": "Healthy",
+              "Value #C": "4-week healthy",
+              "Value #D": "Buffering min",
+              "Value #E": "Slow min",
+              "Value #F": "Failovers away",
+              "Value #G": "Connect failures",
+              "Value #H": "Peak connections",
+              "Value #I": "Min at limit",
+              "Value #J": "Refresh error min"
+            },
+            "indexByName": {
+              "provider": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6,
+              "Value #G": 7,
+              "Value #H": 8,
+              "Value #I": 9,
+              "Value #J": 10
+            }
+          }
+        }
+      ],
+      "id": 26
+    },
+    {
+      "type": "timeseries",
+      "title": "Healthy share by Provider (hourly)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(channel:dispatcharr_healthy:bool[1h:1m])) / sum by (provider) (sum_over_time(channel:dispatcharr_watched:bool[1h:1m]))",
+          "legendFormat": "{{provider}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 50
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "lineWidth": 1,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.9
+              },
+              {
+                "color": "green",
+                "value": 0.95
+              }
+            ]
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 27
+    },
+    {
+      "type": "timeseries",
+      "title": "Unhealthy minutes by Provider (hourly)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(channel:dispatcharr_buffering:bool[1h:1m]))",
+          "legendFormat": "{{provider}} buffering"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider) (sum_over_time(channel:dispatcharr_slow:bool[1h:1m]))",
+          "legendFormat": "{{provider}} slow"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 50
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 40,
+            "showPoints": "never",
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 28
+    },
+    {
+      "type": "timeseries",
+      "title": "Channel events by Provider",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (provider, event) (dispatcharr:events:increase1m{event=~\"channel_.*|stream_switch\"})",
+          "legendFormat": "{{provider}} {{event}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 58
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 40,
+            "showPoints": "never",
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal"
+            },
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Pushed by Dispatcharr Connect, per minute. Failovers and switches count against the Provider left.",
+      "id": 29
+    },
+    {
+      "type": "timeseries",
+      "title": "Connection use by Provider",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (provider) (provider:dispatcharr_connection_usage:ratio)",
+          "legendFormat": "{{provider}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 58
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "lineWidth": 1
+          },
+          "unit": "percentunit",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 30
+    },
+    {
+      "type": "row",
+      "title": "Events",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "w": 24,
+        "h": 1,
+        "x": 0,
+        "y": 66
+      },
+      "id": 31
+    },
+    {
+      "type": "table",
+      "title": "Watched now",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid, channel_number, channel_name, provider) (channel:dispatcharr_watched:bool == 1)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid, title) (dispatcharr_reliability_live_program)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid) (dispatcharr_reliability_channel_info{event=\"1\"}) * 0 + 1",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid) ((dispatcharr_reliability_channel_providers == 1 and on (channel_uuid) dispatcharr_reliability_channel_other_sources == 0)) * 0 + 1",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid) (channel:dispatcharr_on_backup:bool)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid) (channel:dispatcharr_healthy:bool)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 6,
+        "x": 0,
+        "y": 67
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "channel_uuid"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "n"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Event Channel"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "yes",
+                        "color": "blue",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Single-Provider"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "yes",
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "On backup"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "yes",
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Healthy"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "yes",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "no",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "channel_number",
+            "desc": false
+          }
+        ]
+      },
+      "description": "Channels with a viewer now, the guide's live program, and whether one Provider failing loses them.",
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "channel_uuid",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true,
+              "Time 9": true
+            },
+            "renameByName": {
+              "Value #A": "n",
+              "title": "Program",
+              "Value #B": "p",
+              "Value #C": "Event Channel",
+              "Value #D": "Single-Provider",
+              "Value #E": "On backup",
+              "Value #F": "Healthy"
+            },
+            "indexByName": {
+              "channel_uuid": 0,
+              "Value #A": 1,
+              "title": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7
+            }
+          }
+        }
+      ],
+      "id": 32
+    },
+    {
+      "type": "table",
+      "title": "Watched Channels over the time range",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (channel_uuid, channel_number, channel_name) (sum_over_time(channel:dispatcharr_watched:bool[$__range:1m])) * 60",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (channel_uuid) (sum_over_time(channel:dispatcharr_healthy:bool[$__range:1m])) / sum by (channel_uuid) (sum_over_time(channel:dispatcharr_watched:bool[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (channel_uuid) (sum_over_time(channel:dispatcharr_buffering:bool[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (channel_uuid) (sum_over_time(dispatcharr:events:increase1m{event=\"channel_failover\"}[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "count by (channel_uuid) (sum by (channel_uuid, provider) (sum_over_time(channel:dispatcharr_watched:bool[$__range:1m])) > 0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 73
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "channel_uuid"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watched"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Healthy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.9
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.95
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Watched",
+            "desc": false
+          }
+        ]
+      },
+      "description": "Per Channel. The report groups these into Events by time and guide title.",
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "channel_uuid",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true,
+              "Time 9": true
+            },
+            "renameByName": {
+              "Value #A": "Watched",
+              "Value #B": "Healthy",
+              "Value #C": "Buffering min",
+              "Value #D": "Failovers",
+              "Value #E": "Providers"
+            },
+            "indexByName": {
+              "channel_uuid": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5
+            }
+          }
+        }
+      ],
+      "id": 33
+    },
+    {
+      "type": "row",
+      "title": "Guide",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "w": 24,
+        "h": 1,
+        "x": 0,
+        "y": 81
+      },
+      "id": 34
+    },
+    {
+      "type": "table",
+      "title": "Guide Sources",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (guide_source, status) (dispatcharr_reliability_guide_source_status == 1)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (guide_source) (sum_over_time(guide_source:dispatcharr_refresh_error:bool[$__range:1m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (guide_source) (time() - dispatcharr_reliability_guide_source_updated_timestamp_seconds)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (guide_source) (max_over_time((time() - dispatcharr_reliability_guide_source_updated_timestamp_seconds)[$__range:5m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "count by (guide_source) (dispatcharr_reliability_channel_guide_programs unless on (channel_uuid) dispatcharr_reliability_channel_info{event=\"1\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "count by (guide_source) ((dispatcharr_reliability_channel_guide_programs > 0) unless on (channel_uuid) dispatcharr_reliability_channel_info{event=\"1\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 7,
+        "x": 0,
+        "y": 82
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "n"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Since update"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Worst staleness"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "success": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "error": {
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "description": "Status now; minutes in error and the longest gap since an update over the time range; Channels (event Channels aside) whose guide comes from it, and how many have programs ahead.",
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "guide_source",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true,
+              "Time 9": true
+            },
+            "renameByName": {
+              "Value #A": "n",
+              "Value #B": "Error min",
+              "Value #C": "Since update",
+              "Value #D": "Worst staleness",
+              "Value #E": "Channels",
+              "Value #F": "With programs"
+            },
+            "indexByName": {
+              "guide_source": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6
+            }
+          }
+        }
+      ],
+      "id": 35
+    },
+    {
+      "type": "row",
+      "title": "Worklist",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "w": 24,
+        "h": 1,
+        "x": 0,
+        "y": 89
+      },
+      "id": 36
+    },
+    {
+      "type": "stat",
+      "title": "Unsourced Channels",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "count((dispatcharr_reliability_channel_sources == 0) unless on (channel_uuid) dispatcharr_reliability_channel_info{event=\"1\"}) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 0,
+        "y": 90
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "Channels with no Source (event Channels aside).",
+      "id": 37
+    },
+    {
+      "type": "stat",
+      "title": "Single-Provider Channels",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "count((dispatcharr_reliability_channel_providers == 1 and on (channel_uuid) dispatcharr_reliability_channel_other_sources == 0) unless on (channel_uuid) dispatcharr_reliability_channel_info{event=\"1\"}) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 4,
+        "y": 90
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "Every Source from one Provider (event Channels aside).",
+      "id": 38
+    },
+    {
+      "type": "stat",
+      "title": "Channels without guide",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "count((dispatcharr_reliability_channel_guide_assigned == 0) unless on (channel_uuid) dispatcharr_reliability_channel_info{event=\"1\"}) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 8,
+        "y": 90
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 39
+    },
+    {
+      "type": "stat",
+      "title": "Providers expiring < 14 d",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "count((provider:dispatcharr_expiry_timestamp_seconds:min - time()) < 14 * 86400) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 12,
+        "y": 90
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 40
+    },
+    {
+      "type": "stat",
+      "title": "Minutes at a connection limit",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum(sum by (provider) (sum_over_time((provider:dispatcharr_connection_usage:ratio >= bool 1)[$__range:1m]))) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 16,
+        "y": 90
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "Over the time range, across Providers.",
+      "id": 41
+    },
+    {
+      "type": "stat",
+      "title": "Guide Sources in error",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum(guide_source:dispatcharr_refresh_error:bool) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "w": 4,
+        "h": 4,
+        "x": 20,
+        "y": 90
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 42
+    },
+    {
+      "type": "table",
+      "title": "Channels to fix",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-remote"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid, channel_number, channel_name) (dispatcharr_reliability_channel_info) and on (channel_uuid) ((dispatcharr_reliability_channel_sources == 0) unless on (channel_uuid) dispatcharr_reliability_channel_info{event=\"1\"} or (dispatcharr_reliability_channel_providers == 1 and on (channel_uuid) dispatcharr_reliability_channel_other_sources == 0) unless on (channel_uuid) dispatcharr_reliability_channel_info{event=\"1\"} or (dispatcharr_reliability_channel_guide_assigned == 0) unless on (channel_uuid) dispatcharr_reliability_channel_info{event=\"1\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid) (dispatcharr_reliability_channel_sources)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid) (dispatcharr_reliability_channel_providers)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "max by (channel_uuid) ((dispatcharr_reliability_channel_guide_assigned == 0) unless on (channel_uuid) dispatcharr_reliability_channel_info{event=\"1\"}) * 0 + 1",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-remote"
+          },
+          "expr": "sum by (channel_uuid) (sum_over_time(channel:dispatcharr_watched:bool[$__range:1m])) * 60",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 10,
+        "x": 0,
+        "y": 94
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "channel_uuid"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "n"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watched"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "No guide"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "yes",
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "channel_number",
+            "desc": false
+          }
+        ]
+      },
+      "description": "Unsourced, Single-Provider or guide-less Channels, event Channels aside. Watched is over the time range: the report ranks its worklist by it.",
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "channel_uuid",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true,
+              "Time 9": true
+            },
+            "renameByName": {
+              "Value #A": "n",
+              "Value #B": "Sources",
+              "Value #C": "Providers",
+              "Value #D": "No guide",
+              "Value #E": "Watched"
+            },
+            "indexByName": {
+              "channel_uuid": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5
+            }
+          }
+        }
+      ],
+      "id": 43
+    },
+    {
+      "type": "row",
+      "title": "Container",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "w": 24,
+        "h": 1,
+        "x": 0,
+        "y": 104
+      },
+      "id": 44
     },
     {
       "type": "timeseries",
@@ -1365,7 +3603,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 40
+        "y": 105
       },
       "fieldConfig": {
         "defaults": {
@@ -1387,7 +3625,7 @@
           "sort": "desc"
         }
       },
-      "id": 20
+      "id": 45
     },
     {
       "type": "timeseries",
@@ -1420,7 +3658,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 40
+        "y": 105
       },
       "fieldConfig": {
         "defaults": {
@@ -1466,7 +3704,7 @@
           "sort": "desc"
         }
       },
-      "id": 21
+      "id": 46
     }
   ],
   "schemaVersion": 41,
