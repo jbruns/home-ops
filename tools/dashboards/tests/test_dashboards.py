@@ -61,3 +61,42 @@ def test_check_reports_stale_missing_and_extra(out, capsys):
         f"{out / 'arr.json'}: stale; run python3 tools/dashboards/dashboards.py",
         f"{out / 'hand-made.json'}: not produced by the generator",
     ]
+
+
+def dispatcharr_rows():
+    """{row title: [panel, ...]} of the Dispatcharr dashboard, in order."""
+    rows, current = {}, None
+    for p in dashboards.dispatcharr()["panels"]:
+        if p["type"] == "row":
+            current = rows.setdefault(p["title"], [])
+        else:
+            current.append(p)
+    return rows
+
+
+RELIABILITY_ROWS = ("Reliability", "Events", "Guide", "Worklist")
+
+
+def test_dispatcharr_has_the_reliability_rows_between_providers_and_container():
+    assert list(dispatcharr_rows()) == ["Now", "Channels", "Providers", *RELIABILITY_ROWS, "Container"]
+
+
+def test_reliability_rows_read_only_the_shared_recording_rules_and_the_components_metrics():
+    # The Reliability Report reads the same series, so the two always agree (#952). Raw exporter-plugin
+    # series (dispatcharr_stream_*, dispatcharr_profile_*) would mean a second copy of the math.
+    import re
+    for title in RELIABILITY_ROWS:
+        panels = dispatcharr_rows()[title]
+        assert panels, title
+        for p in panels:
+            for t in p["targets"]:
+                assert t["datasource"] == dashboards.REMOTE, (title, p["title"])
+                names = set(re.findall(r"(?<![:\w])(dispatcharr_[a-z_]+)", t["expr"]))  # rule names (a:b:c) aside
+                assert all(n.startswith("dispatcharr_reliability_") for n in names), (title, p["title"], names)
+
+
+def test_reliability_figures_follow_the_dashboard_time_range():
+    rows = dispatcharr_rows()
+    for p in rows["Reliability"]:
+        if p["type"] in ("stat", "table"):
+            assert all("$__range" in t["expr"] for t in p["targets"]), p["title"]
