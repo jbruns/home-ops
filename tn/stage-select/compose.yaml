@@ -26,10 +26,8 @@ services:
     deploy:
       resources:
         limits:
-          # Twice the largest peak measured on the Host, 195.75M, rounded up. That peak is an upper bound that
-          # includes page cache, from auditing, repairing and building the PlayStation set. Selections on the
-          # PlayStation DAT peaked lower, at 172M. The method is in the application's docs/memory.md.
-          memory: 400M
+          # stage-select: #491
+          memory: 1G
     environment:
       - TZ=${TZ}
       - STAGE_SELECT_OPERATOR_TOKEN_FILE=/run/secrets/stage_select_operator_token
