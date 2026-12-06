@@ -7,7 +7,7 @@ services:
       file: ../_baseline.yaml
       service: baseline
     # An Owned Application, released from its own repo; Renovate keeps tag and digest current.
-    image: ghcr.io/jbruns/stage-select:0.16.1@sha256:cb6defa243193242fa8a3e9a86f57090020beb1b1003aef06ee23237753a6d6b
+    image: ghcr.io/jbruns/stage-select:0.17.0@sha256:ecad320ef80a5c6f0cffe1896da282b8a0998b7d0d960810deeddcd6b9b5ef76
     container_name: stage-select
     # Its own uid (host/identities.tsv) in group media, as each media app Service has (ADR 0009). It writes the
     # Games tree through group gaming, which owns it (host/truenas/storage.yaml).
@@ -26,10 +26,8 @@ services:
     deploy:
       resources:
         limits:
-          # Twice the largest peak measured on the Host, 195.75M, rounded up. That peak is an upper bound that
-          # includes page cache, from auditing, repairing and building the PlayStation set. Selections on the
-          # PlayStation DAT peaked lower, at 172M. The method is in the application's docs/memory.md.
-          memory: 400M
+          # stage-select: #491
+          memory: 1G
     environment:
       - TZ=${TZ}
       - STAGE_SELECT_OPERATOR_TOKEN_FILE=/run/secrets/stage_select_operator_token
