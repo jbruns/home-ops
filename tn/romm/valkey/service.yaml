@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json
 configs:
   # RomM keeps its web sessions (14 days), OAuth refresh tokens, invites, device pairing and install requests and
-  # its LaunchBox metadata store here (backend/handler/redis_handler.py at 5.4.1). Without persistence a restart signs
-  # everyone out and empties the LaunchBox store until its weekly update. RomM's bundled Valkey saves hourly for the
-  # same reason: every snapshot rewrites hundreds of MB, so Valkey's stock policy is far too frequent. No AOF.
+  # its task queues here (backend/handler/redis_handler.py at 5.5.1). Without persistence a restart signs everyone
+  # out. Hourly, with no AOF: an hour of sessions is all a crash can lose. Until 5.5 the LaunchBox metadata store
+  # lived here too, hundreds of MB that every snapshot rewrote; it is now a file in romm_data.
   valkey_conf:
     content: |
       requirepass ${VALKEY_PASSWORD}
@@ -28,8 +28,8 @@ services:
     deploy:
       resources:
         limits:
-          # Unmeasured. The LaunchBox store alone is hundreds of MB, and an RDB save forks: allow for both. Measure
-          # and tighten (#912).
+          # Unmeasured, and sized for the LaunchBox store that left Valkey in 5.5, so expect to cut it. Measure and
+          # tighten (#912).
           memory: 1G
     # The password lives in a config file, never in process arguments or the environment (#496).
     command: ["valkey-server", "/etc/valkey/valkey.conf"]

@@ -12,16 +12,20 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: rommapp/romm:5.4.1@sha256:8677fb7b81b1d3db20b849e989a1dadc2a11159e51eb34a2acdcb01102274edf
+    image: rommapp/romm:5.5.1@sha256:9cf791699654b73f94de5bb4d2433561023f2038738e9b484fe531a54980264b
     container_name: romm
     # Its own uid (host/identities.tsv) in group media, as each media app Service has (ADR 0009); reads the Games
-    # Library through group gaming (host/truenas/identities.yaml). Started non-root, the init script runs nginx
-    # without `user romm;` and needs no caps.
+    # Library through group gaming (host/truenas/identities.yaml). Started non-root with no caps and
+    # no-new-privileges, s6-overlay (PID 1 since 5.5, so never `init: true`) supervises every process as this one
+    # uid, and nginx runs without `user romm;`. That combination needs 5.5.1 or later; 5.5.0 does not start.
     user: ${ROMM_UID}:${MEDIA_SHARED_GID}
     group_add:
       - ${GAMING_GID}
     read_only: true
     tmpfs:
+      # s6-overlay's service tree and the scripts it generates and runs from here, hence `exec` (Docker's tmpfs
+      # default is noexec). Owned by the Service's uid, as s6 requires of /run.
+      - /run:exec,uid=${ROMM_UID},gid=${MEDIA_SHARED_GID},mode=0755
       # pid files, nginx temp paths and gunicorn's logging config.
       - /tmp:uid=${ROMM_UID},gid=${MEDIA_SHARED_GID},mode=0700
       # nginx's envsubst writes default.conf here at every start.
@@ -34,7 +38,10 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 120s
+      # A release's first start runs its database migrations before the API answers, and restarting it meanwhile
+      # is unsafe, so it has as long as a Deploy does (.doco-cd.yml `timeout`). A failed migration exits the
+      # container, so a start that will never finish doesn't wait this out.
+      start_period: 600s
       start_interval: 5s
     deploy:
       resources:
@@ -42,7 +49,7 @@ services:
           # Unmeasured: RomM asks for 2 GB to be comfortable, and scans spike. Measure the 30-day peak and tighten
           # (#912).
           memory: 2G
-    # https://github.com/rommapp/romm/blob/5.4.1/env.template ; only what differs from upstream's defaults, plus what
+    # https://github.com/rommapp/romm/blob/5.5.1/env.template ; only what differs from upstream's defaults, plus what
     # this Stack relies on. Secrets (auth key, DB password, OIDC client and issuer, provider keys) are in romm.sops.env.
     environment:
       - TZ=${TZ}
@@ -118,8 +125,8 @@ services:
       # Alert Tier (GLOSSARY.md): critical | warning | info
       tier: warning
       startup-order: "2"
-      # Saves, states, screenshots, fetched artwork and the LaunchBox database; the MariaDB dump and Valkey's
-      # snapshot are backed up from their own Services.
+      # Saves, states, screenshots, fetched artwork and the LaunchBox metadata store (resources/metadata, since
+      # 5.5); the MariaDB dump and Valkey's snapshot are backed up from their own Services.
       stack-back.volumes: true
       stack-back.volumes.include: "romm_data"
 
@@ -146,7 +153,7 @@ services:
 
       traefik.http.services.romm.loadbalancer.server.port: 8080
     volumes:
-      # assets/ (saves, states, screenshots), resources/ (artwork) and launchbox/, on one filesystem as RomM needs
+      # assets/ (saves, states, screenshots) and resources/ (artwork, metadata stores), on one filesystem as RomM needs
       # for its hardlinks. nocopy: Docker would otherwise reset an empty volume's owner to the image's /romm (1000).
       - type: volume
         source: romm_data

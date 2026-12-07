@@ -93,9 +93,15 @@ RomM matched with what each Build made. It authenticates as its own RomM user:
   Turning the watcher on would double-scan every Build and push Stage Select into backoff.
 - **Netplay:** off. It would switch every player to nightly EmulatorJS from a CDN. Turning it on means ICE servers in
   `config.yml`, and a TURN server beyond the LAN, which would need its own decision (ADR 0021).
-- **Backup:** `romm_data`, the MariaDB dump and Valkey's hourly snapshot (`romm_valkey_data`) are backed up nightly.
+- **Backup:** `romm_data` (which holds the LaunchBox metadata store, rebuilt weekly), the MariaDB dump and Valkey's
+  hourly snapshot (`romm_valkey_data`) are backed up nightly.
   The Library and BIOS files are covered by the Games dataset's Periodic Snapshots and the Offline Copy, not by the
   Backup.
 - **Platforms:** a Library Folder's name is RomM's platform name. If Stage Select ever builds a folder RomM doesn't
-  recognise, bind it under `system.platforms` in `config.yml`. RomM 5.5 splits `arcade` into `mame`, `fbneo` and
-  `fba`, so check that before bumping past 5.4 with an arcade folder built.
+  recognise, bind it under `system.platforms` in `config.yml`. Arcade sets get a platform per emulator family: name
+  the folder `fbneo`, `mame` or `fba`. Up to 5.4 RomM filed all of them under one `arcade` platform.
+- **Upgrades:** a release's first start runs its database migrations before RomM answers, so never restart it
+  meanwhile; `hops logs romm/romm` shows them. They can't be undone by pinning the old image, so take a Rollback
+  Snapshot before the Deploy (`hops snapshot take --issue <PR>`), and merge while no scan is running.
+- **Container:** RomM runs read-only, non-root and without capabilities under s6-overlay, which needs `/run` as an
+  `exec` tmpfs and must be PID 1 (no `init: true`). RomM 5.5.0 cannot start that way; 5.5.1 is the first that does.
