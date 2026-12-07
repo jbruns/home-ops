@@ -1,15 +1,16 @@
 # RomM's config.yml, mounted read-only (romm/service.yaml), so it changes only by PR.
-# https://github.com/rommapp/romm/blob/5.4.1/examples/config.example.yml ; only what differs from upstream's defaults.
+# https://github.com/rommapp/romm/blob/5.5.1/examples/config.example.yml ; only what differs from upstream's defaults.
 #
 # Layout: /romm/library/roms is games/library, one Library Folder per platform that Stage Select builds and names after
 # RomM's platform (its folder name is RomM's fs_slug), and /romm/library/bios is games/bios. That is RomM's default
 # structure (roms/{platform}/{game}, bios/{platform}), so no `filesystem.structure` and no `system.platforms`
-# bindings. A Library Folder whose name RomM doesn't know gets a binding here.
+# bindings. A Library Folder whose name RomM doesn't know gets a binding here. Since 5.5 a block that holds a plain
+# value where settings belong (`netplay: false`) stops RomM from starting, so keep every block a mapping.
 
 exclude:
   roms:
     multi_file:
-      # MAME disk folders Stage Select lists on a Library Folder's page go here, once arcade is built (that list
+      # MAME disk folders Stage Select lists on a Library Folder's page go here, once `mame` is built (that list
       # applies to every platform).
       names: []
 
