@@ -23,11 +23,9 @@ services:
       retries: 3
       start_period: 60s
       start_interval: 5s
-    deploy:
-      resources:
-        limits:
-          # stage-select: #491
-          memory: 1G
+    # No memory limit while stage-select #491 measures an Audit of the MAME Source Set uninterrupted: one chdman
+    # verify of a hard-disk CHD held 257 MiB, and two at once took the Service past 1G. Set again from the peaks
+    # that acceptance records (README.md).
     environment:
       - TZ=${TZ}
       - STAGE_SELECT_OPERATOR_TOKEN_FILE=/run/secrets/stage_select_operator_token
