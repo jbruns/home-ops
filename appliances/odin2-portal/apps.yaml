@@ -30,7 +30,7 @@ apps:
     package: org.ppsspp.ppsspp
     # renovate: datasource=github-releases depName=hrydgard/ppsspp
     version: v2.0
-    sha256: dd702a31270ecd68db37afee311d6efe08b1d4da9601d2750ce1a73bbd316c3f
+    sha256: a7595823673b1808c497876a27f814ac9344f564f6bd33dfe9edc2280aa0dba8
     url: https://www.ppsspp.org/files/{version_underscored}/ppsspp.apk
 
   dolphin:
