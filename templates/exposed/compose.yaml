@@ -8,7 +8,7 @@ services:
       file: ../_baseline.yaml
       service: baseline
     # https://github.com/<upstream>/releases ; Renovate keeps tag and digest current.
-    image: traefik/whoami:v1.11.0@sha256:200689790a0a0ea48ca45992e0450bc26ccab5307375b41c84dfc4f2475937ab
+    image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
     container_name: app
     # Advisory, for isolation: run as a non-root user and with a read-only root filesystem where the
     # image allows it (user: ${APP_UID}:${MEDIA_SHARED_GID}, read_only: true plus tmpfs).
