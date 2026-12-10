@@ -375,6 +375,49 @@ groups:
           summary: The Books ingest gate has not finished a run for an hour
           description: "cwa-ingest-gate's runs keep failing (its log names why), so new Books are not matched, merged or flagged."
 
+  # Stage Select's own metrics (tn/stage-select). `stack` comes from the scrape target's labels. All four go to
+  # the Digest: none of them stops a game from being played, and each waits for the Operator at the workbench.
+  - name: games
+    rules:
+      # The counter is read from the store, so it survives a restart. Interrupted jobs (a restart, or the
+      # Operator stopping one) are not failures. Fires once per failure and clears an hour later.
+      - alert: StageSelectJobFailed
+        expr: increase(stage_select_jobs_total{outcome="failed"}[1h]) > 0
+        labels:
+          tier: warning
+        annotations:
+          summary: "A Stage Select {{ $labels.kind }} job failed"
+          description: "A {{ $labels.kind }} job failed in the last hour. The workbench's activity screen lists the failed jobs and why."
+      # A Source Set goes stale when its files change or a newer DAT revision arrives; a day lets the Operator
+      # audit it again before the Digest says so.
+      - alert: StageSelectSourceSetStale
+        expr: stage_select_source_set_stale == 1
+        for: 1d
+        labels:
+          tier: warning
+        annotations:
+          summary: "Source Set {{ $labels.source_set }} has been stale for a day"
+          description: "Its files changed, or a newer DAT revision arrived, since its latest audit. Audit it again at the workbench."
+      # The gauge holds the latest check's count, so it stays up until the entries are removed or adopted and
+      # the Library Folder is checked again.
+      - alert: StageSelectLibraryFolderDrift
+        expr: stage_select_library_folder_drift > 0
+        for: 15m
+        labels:
+          tier: warning
+        annotations:
+          summary: "A Library Folder of {{ $labels.source_set }} holds entries Stage Select did not build"
+          description: "The latest check of Library Folder {{ $labels.library_folder }} (root {{ $labels.root }}) found {{ $value }} entries Stage Select did not build. Something else wrote to the Games Library."
+      # The gauge holds the latest fetch's outcome, so it clears on the next fetch that works.
+      - alert: StageSelectFetchFailed
+        expr: stage_select_fetch_last_result{outcome="failed"} == 1
+        for: 15m
+        labels:
+          tier: warning
+        annotations:
+          summary: "Stage Select's latest fetch of {{ $labels.provider }}/{{ $labels.system }} failed"
+          description: "The latest fetch from {{ $labels.provider }} for {{ $labels.system }} failed, so newer DAT revisions or support files are not arriving. Its log names why."
+
   - name: host
     rules:
       # TrueNAS native alerts are the first line for pool and disk health; this is the second.
