@@ -54,6 +54,6 @@ apps:
     purpose: 3DS. The vanilla build (the googleplay one is another package Argosy doesn't sync). States stay on the device.
     package: org.azahar_emu.azahar
     # renovate: datasource=github-release-attachments depName=azahar-emu/azahar versioning=regex:^(?<major>\d+)\.(?<minor>\d+)(\.(?<patch>\d+))?$
-    version: 2127.0.1
-    sha256: 54b22d5c6c25383944b99806b8722fd0f738e42eaccd8cea9fc11695081ef196
+    version: 2127.1
+    sha256: 237e005c31f547b85d2483aa35ad63b789a222c0fc211ec8c93f2cb1c9eda600
     url: https://github.com/azahar-emu/azahar/releases/download/{version}/azahar-android-vanilla-{version}.apk
