@@ -106,3 +106,39 @@ def test_main_exit_codes(monkeypatch, capsys):
         raise RuntimeError("hops truenas call pool.query failed")
     monkeypatch.setattr(td, "read_host", broken)
     assert td.main([]) == 2
+
+
+def test_read_host_sends_one_batch_and_sorts_its_answers():
+    record = {"storage": {"datasets": {"tank/a": {"permissions": {"paths": {"sub": {}}}}}}}
+    sent = []
+
+    def batch(calls):
+        sent.append(calls)
+        answers = []
+        for c in calls:
+            path = (c.get("params") or [None])[0]
+            if path == "/mnt/tank/a/sub":
+                answers.append({**c, "error": "TrueNAS filesystem.stat: ENOENT: [ENOENT] Path /mnt/tank/a/sub not found"})
+            else:
+                answers.append({**c, "result": {"from": c["method"], "path": path}})
+        return answers
+
+    host = td.read_host(record, IDS, batch=batch)
+    assert len(sent) == 1
+    assert [c["method"] for c in sent[0][:len(td.METHODS)]] == list(td.METHODS)
+    assert host["pool.query"] == {"from": "pool.query", "path": None}
+    assert host["stat"] == {"/mnt/tank/a": {"from": "filesystem.stat", "path": "/mnt/tank/a"}, "/mnt/tank/a/sub": None}
+    assert host["acl"]["/mnt/tank/a/sub"] is None
+
+
+def test_read_host_fails_on_an_error_that_is_not_a_missing_path():
+    def refused(calls):
+        return [{**c, "error": "refused: not on the allowlist"} if c["method"] == "disk.query" else {**c, "result": []}
+                for c in calls]
+    with pytest.raises(RuntimeError, match="disk.query"):
+        td.read_host({"storage": {}}, IDS, batch=refused)
+
+    def short(calls):
+        return []
+    with pytest.raises(RuntimeError, match="answered 0 of"):
+        td.read_host({"storage": {}}, IDS, batch=short)
