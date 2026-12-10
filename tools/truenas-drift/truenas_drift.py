@@ -6,7 +6,7 @@
 """Report every difference between the Host Configuration record (host/truenas/) and the Host.
 
 Reads the record, decrypts identifiers.sops.yaml to turn roles into values, reads the Host through
-`hops truenas call --json` (read-only), and prints one line per difference. Prints nothing and exits 0
+one `hops truenas batch --json` (read-only, one login), and prints one line per difference. Prints nothing and exits 0
 when they match; exits 1 on drift, 2 on error. Values are printed by role, never as addresses or logins.
 
 Checks follow host/truenas/README.md: every listed setting is compared, nothing unlisted is compared
@@ -17,9 +17,7 @@ import argparse
 import json
 import re
 import subprocess
-import time
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -653,16 +651,13 @@ METHODS = (
 )
 
 
-def hops_call(method, *params, attempts=8, wait=15):
-    # Each call is a fresh API-key login, and TrueNAS rate-limits logins (EBUSY), so back off and retry.
-    cmd = ["hops", "truenas", "call", "--json", method, *[json.dumps(p) for p in params]]
-    for attempt in range(attempts):
-        out = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
-        if not out.returncode:
-            return json.loads(out.stdout)
-        if "Rate Limit" not in out.stderr or attempt == attempts - 1:
-            raise RuntimeError(f"hops truenas call {method} failed: {out.stderr.strip()[:300]}")
-        time.sleep(wait)
+def hops_batch(calls):
+    """Run every call over one connection and one login; a list of {"method", "params", "result" | "error"}."""
+    out = subprocess.run(["hops", "truenas", "batch", "--json"], input=json.dumps(calls), capture_output=True,
+                         text=True, cwd=REPO)
+    if out.returncode:
+        raise RuntimeError(f"hops truenas batch failed: {out.stderr.strip()[:300]}")
+    return json.loads(out.stdout)
 
 
 def permission_paths(record, ids):
@@ -674,23 +669,30 @@ def permission_paths(record, ids):
     return paths
 
 
-def read_host(record, ids, call=hops_call, workers=4):
+def read_host(record, ids, batch=hops_batch):
     paths = permission_paths(record, ids)
-    with ThreadPoolExecutor(workers) as pool:
-        futures = {m: pool.submit(call, m) for m in METHODS}
-        stats = {p: pool.submit(call, "filesystem.stat", p) for p in paths}
-        acls = {p: pool.submit(call, "filesystem.getacl", p) for p in paths}
-        host = {m: f.result() for m, f in futures.items()}
-
-        def ok(f):
-            try:
-                return f.result()
-            except RuntimeError as e:
-                if "not found" in str(e).lower() or "no such file" in str(e).lower():
-                    return None
-                raise
-        host["stat"] = {p: ok(f) for p, f in stats.items()}
-        host["acl"] = {p: ok(f) for p, f in acls.items()}
+    calls = [{"method": m} for m in METHODS]
+    calls += [{"method": m, "params": [p]} for m in ("filesystem.stat", "filesystem.getacl") for p in paths]
+    answers = batch(calls)
+    if len(answers) != len(calls):
+        raise RuntimeError(f"hops truenas batch answered {len(answers)} of {len(calls)} calls")
+    host = {"stat": {}, "acl": {}}
+    for call, answer in zip(calls, answers):
+        method, path = call["method"], (call.get("params") or [None])[0]
+        if "error" in answer:
+            # A declared path that is missing on the Host is drift for the comparison to report, not a failed read.
+            missing = "not found" in answer["error"].lower() or "no such file" in answer["error"].lower()
+            if path is None or not missing:
+                raise RuntimeError(f"hops truenas batch {method} failed: {answer['error'][:300]}")
+            result = None
+        else:
+            result = answer["result"]
+        if method == "filesystem.stat":
+            host["stat"][path] = result
+        elif method == "filesystem.getacl":
+            host["acl"][path] = result
+        else:
+            host[method] = result
     return host
 
 

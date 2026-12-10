@@ -23,8 +23,8 @@ by role, never as values.
 values hops redacts (init/shutdown and cron commands, sudo commands, SSH password login groups, the UI
 certificate), and the boot pool.
 
-Each hops call logs in afresh and TrueNAS rate-limits logins, so a run takes a few minutes; rate-limited calls
-are retried.
+It reads the Host with one `hops truenas batch`: one connection and one login for every call, so TrueNAS's login
+rate limit doesn't slow a run.
 
 Needs `uv`, `sops` with the Operator Key, and `hops` configured for the Host.
 
