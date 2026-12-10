@@ -59,6 +59,26 @@
       "enabled": false
     },
     {
+      "description": "MariaDB stays on the 11.8 LTS line until every app that uses it (Nextcloud, RomM, Vaultwarden) supports a newer LTS; raise this by hand then",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "mariadb"
+      ],
+      "allowedVersions": "<12"
+    },
+    {
+      "description": "linuxserver/qbittorrent carries stray date-style tags (20.04.1) that sort above every real release",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/linuxserver/qbittorrent"
+      ],
+      "allowedVersions": "<20"
+    },
+    {
       "description": "startup-order Custom Component on the Host (the preset already blocks automerge): after merging, install it on the Host (host/README.md)",
       "matchDatasources": [
         "github-release-attachments"
