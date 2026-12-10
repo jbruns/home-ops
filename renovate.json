@@ -69,14 +69,14 @@
       "allowedVersions": "<12"
     },
     {
-      "description": "linuxserver/qbittorrent carries stray date-style tags (20.04.1) that sort above every real release",
+      "description": "linuxserver/qbittorrent carries stray tags (14.x, 20.04.1) that sort above every real release",
       "matchDatasources": [
         "docker"
       ],
       "matchPackageNames": [
         "ghcr.io/linuxserver/qbittorrent"
       ],
-      "allowedVersions": "<20"
+      "allowedVersions": "<14"
     },
     {
       "description": "startup-order Custom Component on the Host (the preset already blocks automerge): after merging, install it on the Host (host/README.md)",
