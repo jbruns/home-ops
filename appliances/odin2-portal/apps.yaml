@@ -29,7 +29,7 @@ apps:
     purpose: PSP. Argosy syncs its saves and states.
     package: org.ppsspp.ppsspp
     # renovate: datasource=github-releases depName=hrydgard/ppsspp
-    version: v1.20.4
+    version: v2.0
     sha256: dd702a31270ecd68db37afee311d6efe08b1d4da9601d2750ce1a73bbd316c3f
     url: https://www.ppsspp.org/files/{version_underscored}/ppsspp.apk
 
