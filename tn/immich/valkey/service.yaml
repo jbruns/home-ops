@@ -15,7 +15,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: valkey/valkey:9.1.3-alpine@sha256:bf09d58e96d6b4524a15396b65b242bbe18beebbcc15a04d8ee75ddac62fae0b
+    image: valkey/valkey:9.2.1-alpine@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
     container_name: immich-valkey
     # The image's valkey user; the entrypoint skips its chown + su-exec when not root, so no caps.
     user: "999:1000"
