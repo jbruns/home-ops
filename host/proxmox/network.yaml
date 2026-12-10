@@ -24,10 +24,6 @@ interfaces:
     gateway: {address: gateway-v4}
     cidr6: {address: host-v6}
     gateway6: {address: gateway-v6}
-  vmbr1:
-    purpose: none; an unused Open vSwitch bridge with no ports and no Guests, removed by #837.
-    type: OVSBridge
-    autostart: true
 
 firewall:
   purpose: Confines the RetroNAS relay (102, #760). From the retro network it reaches only RetroNAS's Samba (SMB1 and NetBIOS), over IPv4; nothing reaches it from the main LAN, it starts nothing towards the main LAN, and it has no IPv6. Its only access is the Proxmox Host's console. Nothing else is filtered.
