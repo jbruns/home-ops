@@ -5,14 +5,58 @@
   ],
   "packageRules": [
     {
-      "description": "Disable Docker-sourced updates for emby/embyserver (handled by custom manager)",
+      "description": "emby/embyserver: the tag follows GitHub Releases (custom manager below), which leaves out betas. The docker datasource only re-pins the digest once the tag has moved, so the digest never stays behind the tag",
       "matchDatasources": [
         "docker"
       ],
       "matchPackageNames": [
         "emby/embyserver"
       ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
       "enabled": false
+    },
+    {
+      "description": "Radarr: the image publishes every upstream build, pre-releases included, under tags that look alike. The tag follows upstream's GitHub Releases (custom manager below), which marks pre-releases; the docker datasource only re-pins the digest once the tag has moved",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/home-operations/radarr"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Sonarr: the image builds upstream's develop channel only, so a stable build such as 4.0.20.3014 never gets a tag and GitHub Releases can't drive it. Hold the 5.x pre-releases here; raise this by hand once upstream marks a 5.x release stable",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/home-operations/sonarr"
+      ],
+      "allowedVersions": "<5"
+    },
+    {
+      "description": "A tag bump from GitHub Releases changes nothing on the Host by itself: the digest still pins the old image until the digest PR that follows it. Never automerged, so the two are read together",
+      "matchDatasources": [
+        "github-releases"
+      ],
+      "matchPackageNames": [
+        "Radarr/Radarr",
+        "MediaBrowser/Emby.Releases"
+      ],
+      "automerge": false,
+      "prBodyNotes": [
+        "This PR moves the tag only. The image digest still pins the old build, so nothing changes on the Host until the digest PR Renovate opens after this merges. Merge that one after reading the release notes."
+      ]
     },
     {
       "description": "Automerge minor and digest updates for Info-tier Services",
@@ -128,6 +172,20 @@
       "depNameTemplate": "MediaBrowser/Emby.Releases",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^(?<version>[\\d.]+)$",
+      "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
+      "description": "Radarr follows upstream's GitHub Releases, so a build upstream marks as a pre-release is never proposed",
+      "managerFilePatterns": [
+        "/^tn/radarr/radarr/service\\.yaml$/"
+      ],
+      "matchStrings": [
+        "image:\\s*ghcr\\.io/home-operations/radarr:(?<currentValue>[\\d.]+)"
+      ],
+      "depNameTemplate": "Radarr/Radarr",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>[\\d.]+)$",
       "versioningTemplate": "loose"
     },
     {
