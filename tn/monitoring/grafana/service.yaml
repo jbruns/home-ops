@@ -5,14 +5,15 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: grafana/grafana:12.4.16@sha256:982fa6bf18cc38280a30bf08c3b673486067d4805b25a9d4756688a689a993c7
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     container_name: grafana
     user: ${MONITORING_UID}:${MONITORING_GID}
     deploy:
       resources:
         limits:
-          # 30-day peak 216M working set
-          memory: 384M
+          # Grafana 13 uses more than 12 did: a 380M working-set peak in its first two hours on 13.3.2, against
+          # 12's 30-day peak of 224M. Twice that short peak until a 30-day peak on 13 exists; tighten to 1.5x then.
+          memory: 768M
     depends_on:
       prometheus:
         condition: service_healthy

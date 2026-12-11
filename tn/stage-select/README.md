@@ -106,10 +106,25 @@ sudo docker run --rm --label startup-order=skip --read-only --user 4015:1002 \
 summary go to stderr; the JSON report goes to stdout, so add `> report.json` to keep it. It exits non-zero if the token
 is refused, the Service can't be reached, or the Job fails.
 
+## Monitoring
+
+Besides its Probes and ContainerDown, Prometheus scrapes the Service's `/metrics` on the `metrics` network (job
+`stage-select` in `tn/monitoring/prometheus/prometheus.yml`). The endpoint needs no sign-in there; from outside, it
+is behind the IdP with the rest of the workbench. Four alerts read it, all at the Warning Tier, so they reach the
+Digest:
+
+| Alert | Fires when |
+|---|---|
+| `StageSelectJobFailed` | a Job failed in the last hour (an interrupted Job doesn't count) |
+| `StageSelectSourceSetStale` | a Source Set has been stale for a day |
+| `StageSelectLibraryFolderDrift` | the latest check of a Library Folder found entries Stage Select did not build |
+| `StageSelectFetchFailed` | the latest fetch from a provider failed |
+
 ## Parking and resuming
 
 The Service runs (`tier: warning`). To park it between milestones, set `deploy.replicas: 0` on `stage-select` and
-`tier: info`, so ContainerDown doesn't fire for a declared Service with no container. The Probe labels, routers, volume
+`tier: info`, so ContainerDown doesn't fire for a declared Service with no container. Set `tier: info` on its scrape
+target in `prometheus.yml` too, so TargetDown doesn't reach the Digest. The Probe labels, routers, volume
 and secret stay; Probe targets come from running containers, so a parked Service has none, and Backups skip the store
 while parked. Run `homelab-declared-containers` and open a PR; doco-cd Deploys either change.
 

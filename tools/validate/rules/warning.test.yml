@@ -539,3 +539,80 @@ tests:
         exp_samples:
           - labels: '{alertname="BooksIngestGateStalled",tier="warning",stack="calibre-web-automated"}'
             value: 1
+
+  - name: StageSelectJobFailed fires for an hour after a failed job, and not for an interrupted one
+    interval: 1m
+    input_series:
+      - series: stage_select_jobs_total{kind="audit",outcome="failed",stack="stage-select"}
+        values: 5+0x10 6+0x120
+      - series: stage_select_jobs_total{kind="build",outcome="interrupted",stack="stage-select"}
+        values: 7+0x10 8+0x120
+    promql_expr_test:
+      - expr: &ssjob sum by (alertname, tier, stack, kind) (ALERTS{alertname="StageSelectJobFailed",alertstate="firing"})
+        eval_time: 10m
+        exp_samples: []
+      - expr: *ssjob
+        eval_time: 12m
+        exp_samples:
+          - labels: '{alertname="StageSelectJobFailed",tier="warning",stack="stage-select",kind="audit"}'
+            value: 1
+      - expr: *ssjob
+        eval_time: 75m
+        exp_samples: []
+
+  - name: StageSelectSourceSetStale waits a day, per Source Set
+    interval: 1m
+    input_series:
+      - series: stage_select_source_set_stale{source_set="stale one",stack="stage-select"}
+        values: 0+0x5 1+0x1560
+      - series: stage_select_source_set_stale{source_set="audited again",stack="stage-select"}
+        values: 0+0x5 1+0x600 0+0x960
+    promql_expr_test:
+      - expr: &ssstale sum by (alertname, tier, stack, source_set) (ALERTS{alertname="StageSelectSourceSetStale",alertstate="firing"})
+        eval_time: 1440m
+        exp_samples: []
+      - expr: *ssstale
+        eval_time: 1450m
+        exp_samples:
+          - labels: '{alertname="StageSelectSourceSetStale",tier="warning",stack="stage-select",source_set="stale one"}'
+            value: 1
+
+  - name: StageSelectLibraryFolderDrift waits 15 minutes and clears when the drift is gone
+    interval: 1m
+    input_series:
+      - series: stage_select_library_folder_drift{library_folder="1",root="library",source_set="a set",stack="stage-select"}
+        values: 0+0x5 3+0x30 0+0x10
+      - series: stage_select_library_folder_drift{library_folder="2",root="library",source_set="another set",stack="stage-select"}
+        values: 0+0x50
+    promql_expr_test:
+      - expr: &ssdrift sum by (alertname, tier, stack, library_folder) (ALERTS{alertname="StageSelectLibraryFolderDrift",alertstate="firing"})
+        eval_time: 20m
+        exp_samples: []
+      - expr: *ssdrift
+        eval_time: 22m
+        exp_samples:
+          - labels: '{alertname="StageSelectLibraryFolderDrift",tier="warning",stack="stage-select",library_folder="1"}'
+            value: 1
+      - expr: *ssdrift
+        eval_time: 40m
+        exp_samples: []
+
+  - name: StageSelectFetchFailed waits 15 minutes and clears on the next fetch that works
+    interval: 1m
+    input_series:
+      - series: stage_select_fetch_last_result{provider="mame",system="support_files",outcome="failed",stack="stage-select"}
+        values: 0+0x5 1+0x30 0+0x10
+      - series: stage_select_fetch_last_result{provider="mame",system="support_files",outcome="unchanged",stack="stage-select"}
+        values: 1+0x5 0+0x30 1+0x10
+    promql_expr_test:
+      - expr: &ssfetch sum by (alertname, tier, stack, provider) (ALERTS{alertname="StageSelectFetchFailed",alertstate="firing"})
+        eval_time: 20m
+        exp_samples: []
+      - expr: *ssfetch
+        eval_time: 22m
+        exp_samples:
+          - labels: '{alertname="StageSelectFetchFailed",tier="warning",stack="stage-select",provider="mame"}'
+            value: 1
+      - expr: *ssfetch
+        eval_time: 40m
+        exp_samples: []

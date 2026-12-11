@@ -1,0 +1,6 @@
+# actionlint's list of GitHub-hosted runner labels is built in, and no release up to 1.7.12 knows ubuntu-26.04.
+# Declaring the label here is how actionlint is told about one it doesn't know. Remove this file once an
+# actionlint release lists the label.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

@@ -78,6 +78,13 @@ scrape_configs:
       - targets: ['cwa-ingest-gate:9715']
         labels: {container: cwa-ingest-gate, stack: calibre-web-automated, tier: warning}
 
+  # Each scrape reads Stage Select's store, so the default interval is enough. While the Service is parked,
+  # set `tier: info` here too (tn/stage-select/README.md), or TargetDown reaches the Digest.
+  - job_name: stage-select
+    static_configs:
+      - targets: ['stage-select:8080']
+        labels: {container: stage-select, stack: stage-select, tier: warning}
+
   # Valkey per Stack (nextcloud, romm); redis_exporter speaks the same protocol
   - job_name: redis
     scrape_interval: 90s
