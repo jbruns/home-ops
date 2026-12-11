@@ -100,6 +100,9 @@ services:
     networks:
       - default
       - proxy
+      # Prometheus scrapes /metrics on 8080 here (tn/monitoring/prometheus/prometheus.yml). /metrics needs no
+      # sign-in on this network; from outside it is behind the `protected` router like the rest of the workbench.
+      - metrics
 
 secrets:
   stage_select_operator_token:
@@ -116,4 +119,8 @@ volumes:
 networks:
   proxy:
     name: proxy
+    external: true
+  # Prometheus and exporters; owned by the monitoring Stack (ADR-0002).
+  metrics:
+    name: metrics
     external: true
