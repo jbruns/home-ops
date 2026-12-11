@@ -19,9 +19,11 @@ It prints nothing and exits 0 when the record and the Host match. Otherwise it p
 and exits 1, or exits 2 when it can't read the record or the Host. Addresses, names and logins are printed
 by role, never as values.
 
-`--unchecked` also lists settings it could not compare: SMB share ACLs (`sharing.smb.getacl` is not a hops read),
-values hops redacts (init/shutdown and cron commands, sudo commands, SSH password login groups, the UI
-certificate), and the boot pool.
+`--unchecked` also lists settings it could not compare. Today that is nothing: with hops 2.1.0 or later it reads
+SMB share ACLs, the boot pool and the SSH password login groups, and compares commands by the fingerprint hops
+prints in their place. An init/shutdown script or cron job declares its `command`, or `command_sha256` (the 12
+hex digits of that fingerprint) where the text is not recorded; sudo commands are compared the same way. TrueNAS
+masks the UI's chosen certificate, so it is compared only while the Host offers a single certificate.
 
 It reads the Host with one `hops truenas batch`: one connection and one login for every call, so TrueNAS's login
 rate limit doesn't slow a run.

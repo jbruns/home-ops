@@ -142,3 +142,74 @@ def test_read_host_fails_on_an_error_that_is_not_a_missing_path():
         return []
     with pytest.raises(RuntimeError, match="answered 0 of"):
         td.read_host({"storage": {}}, IDS, batch=short)
+
+
+def test_share_acl_is_compared_by_login_and_permission():
+    rec = {"smb_shares": {"a": {"path": "/mnt/a", "share_acl": ["operator", "kiosk read"]},
+                          "b": {"path": "/mnt/b", "share_acl": ["operator"]},
+                          "c": {"path": "/mnt/c", "share_acl": ["operator"]}}}
+
+    def ace(uid, perm, kind="ALLOWED"):
+        return {"ae_who_id": {"id_type": "USER", "id": uid}, "ae_who_str": None, "ae_perm": perm, "ae_type": kind}
+
+    host = {"smb.config": {}, "nfs.config": {}, "sharing.nfs.query": [],
+            "sharing.smb.query": [smb_share("a"), smb_share("b"), smb_share("c")],
+            "user.query": [{"uid": 1000, "username": "alice"}, {"uid": 1014, "username": "kiosk"}], "group.query": [],
+            "share_acl": {"a": {"share_acl": [ace(1014, "READ"), ace(1000, "FULL")]},
+                          "b": {"share_acl": [ace(1000, "FULL"), ace(1014, "CHANGE"), ace(77, "FULL", "DENIED")]}}}
+    r = td.Report()
+    td.check_sharing(rec, host, IDS, r)
+    assert lines(r) == [
+        "sharing.yaml smb_shares.b share_acl: record [<operator>], Host [<operator>, kiosk change, id 77 (denied)]",
+        "sharing.yaml smb_shares.c share_acl: in the record, not on the Host"]
+    assert r.unchecked == []
+
+
+def test_read_host_asks_for_the_acl_of_each_share_that_declares_one():
+    record = {"storage": {}, "sharing": {"smb_shares": {"a": {"share_acl": ["operator"]}, "b": {}}}}
+    sent = []
+
+    def batch(calls):
+        sent.extend(calls)
+        return [{**c, "result": {"share_acl": []}} for c in calls]
+
+    host = td.read_host(record, IDS, batch=batch)
+    assert [c["params"] for c in sent if c["method"] == "sharing.smb.getacl"] == [[{"share_name": "a"}]]
+    assert host["share_acl"] == {"a": {"share_acl": []}}
+
+
+def test_the_boot_pool_is_compared_from_boot_get_state():
+    mirror = [{"type": "MIRROR", "children": [{}, {}]}]
+    host = {"pool.query": [], "disk.query": [], "pool.dataset.query": [], "pool.snapshottask.query": [],
+            "pool.scrub.query": [], "stat": {}, "acl": {},
+            "boot.get_state": {"name": "boot-pool", "topology": {"data": mirror, "spare": []}}}
+    rec = {"pools": {"boot-pool": {"topology": {"data": {"vdevs": 1, "type": "MIRROR", "width": 3}}}}}
+    r = td.Report()
+    td.check_storage(rec, host, IDS, r)
+    assert lines(r) == ["storage.yaml pools.boot-pool topology.data.width: record 3, Host 2"]
+    assert r.unchecked == []
+
+
+def test_commands_are_compared_by_fingerprint():
+    r = td.Report()
+    td.diff_command(r, "a", {"command": "sh /x start"}, td.fingerprint("sh /x start"))
+    td.diff_command(r, "b", {"command": "sh /x start"}, td.fingerprint("sh /x stop"))
+    td.diff_command(r, "c", {"command_sha256": td.fingerprint("smart")[17:29]}, td.fingerprint("smart"))
+    td.diff_command(r, "d", {}, td.fingerprint("anything"))
+    assert [f.where for f in r.drift] == ["b"]
+    assert "sh /x" not in r.drift[0].message
+    assert [(f.where, f.message) for f in r.unchecked] == [("d", "the record declares no command")]
+
+
+def test_sudo_commands_and_ssh_login_groups_are_compared():
+    user = {"username": "agent", "uid": 1001, "group": {"bsdgrp_group": "agent"}, "groups": [], "home": "/home/agent",
+            "shell": "/usr/bin/bash", "smb": False, "password_disabled": True, "sshpubkey": None, "locked": False,
+            "full_name": "", "sudo_commands_nopasswd": [td.fingerprint("/usr/bin/docker")]}
+    host = ident_host(users=[user], groups=[{"group": "agent", "gid": 1001}])
+    rec = {"users": {"agent": {"uid": 1001, "group": "agent", "home": "/home/agent", "shell": "/usr/bin/bash",
+                               "password_disabled": True, "sudo_nopasswd": ["/usr/bin/docker", "/usr/bin/midclt"]}},
+           "groups": {"agent": {"gid": 1001}}}
+    r = td.Report()
+    td.check_identities(rec, host, IDS, r, ({}, {}))
+    assert [f.where for f in r.drift] == ["identities.yaml users.agent sudo_nopasswd"]
+    assert "/usr/bin" not in r.drift[0].message and r.unchecked == []
