@@ -39,11 +39,13 @@ init_shutdown_scripts:
     purpose: Start containers in startup-order (ADR 0003); see ../README.md.
     when: POSTINIT
     type: COMMAND
+    command: STARTUP_ORDER_DIR=/mnt/luna/homeops/startup sh /mnt/luna/homeops/bin/startup-order.sh start
     timeout: 60
   startup-order-stop:
     purpose: Stop containers in reverse startup-order (ADR 0003); see ../README.md.
     when: SHUTDOWN
     type: COMMAND
+    command: STARTUP_ORDER_DIR=/mnt/luna/homeops/startup sh /mnt/luna/homeops/bin/startup-order.sh stop
     timeout: 300
 
 tunables:
@@ -79,6 +81,9 @@ cron_jobs:
     purpose: Weekly S.M.A.R.T. test of every disk; 25.10 has no SMART test schedule of its own.
     description: S.M.A.R.T. Test  # how the Host names it
     user: root
+    # The command's text is not recorded here yet. This is the fingerprint hops prints for the Host's command
+    # (`printf %s "$command" | sha256sum | cut -c1-12`), adopted from the Host; replace it with `command:`.
+    command_sha256: ee25c9c44b0b
     schedule: {minute: '0', hour: '2', dow: mon}
 
 certificates:

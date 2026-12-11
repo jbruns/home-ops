@@ -14,6 +14,7 @@ against TrueNAS's defaults, and lists are complete: an item on the Host that the
 Settings hops redacts or cannot read are not compared; `--unchecked` lists them.
 """
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -147,6 +148,22 @@ class Report:
         self.unchecked.append(Finding(where, reason))
 
 
+def fingerprint(text):
+    """How hops prints a command it won't show: the first 12 hex digits of its SHA-256."""
+    return f"[REDACTED sha256:{hashlib.sha256(str(text).encode()).hexdigest()[:12]}]"
+
+
+def diff_command(r, where, rec, host_command):
+    """Compare a declared `command`, or a `command_sha256` (12 hex digits) where the text isn't declared, with the
+    fingerprint hops prints."""
+    if "command" in rec:
+        r.diff(where, fingerprint(rec["command"]), host_command)
+    elif "command_sha256" in rec:
+        r.diff(where, f"[REDACTED sha256:{rec['command_sha256']}]", host_command)
+    else:
+        r.skip(where, "the record declares no command")
+
+
 def norm(v):
     if isinstance(v, (list, tuple)) and all(isinstance(x, (str, int, float, bool)) or x is None for x in v):
         return sorted(v, key=str)
@@ -210,11 +227,10 @@ def prop(ds, name):
 
 def check_storage(rec, host, ids, r):
     pools = by(host["pool.query"], "name")
+    if host.get("boot.get_state"):  # the boot pool is not in pool.query
+        pools[host["boot.get_state"]["name"]] = host["boot.get_state"]
     for name, p in rec.get("pools", {}).items():
         w = f"storage.yaml pools.{name}"
-        if name == "boot-pool":
-            r.skip(w, "boot-pool is not in pool.query, and hops has no boot environment read")
-            continue
         if name not in pools:
             r.missing(w)
             continue
@@ -358,6 +374,24 @@ def check_permissions(where, want, path, host, ids, r):
 
 # ---- sharing -------------------------------------------------------------------------------------------------
 
+def share_ace(who, perm="full", *, ids):
+    """A declared share ACL entry, `<login>` or `<login> <permission>`, as the text both sides are compared in."""
+    return ids.login(who) if perm.lower() == "full" else f"{ids.login(who)} {perm.lower()}"
+
+
+def host_share_ace(ace, host):
+    who = ace.get("ae_who_id") or {}
+    if who.get("id_type") == "USER":
+        names = {u["uid"]: u["username"] for u in host.get("user.query", [])}
+    elif who.get("id_type") == "GROUP":
+        names = {g["gid"]: g["group"] for g in host.get("group.query", [])}
+    else:
+        names = {}
+    name = names.get(who.get("id")) or ace.get("ae_who_str") or f"id {who.get('id')}"
+    text = name if ace["ae_perm"] == "FULL" else f"{name} {ace['ae_perm'].lower()}"
+    return text if ace["ae_type"] == "ALLOWED" else f"{text} ({ace['ae_type'].lower()})"
+
+
 def check_sharing(rec, host, ids, r):
     smb = rec.get("smb", {})
     hs = host["smb.config"]
@@ -396,7 +430,12 @@ def check_sharing(rec, host, ids, r):
         if audit:
             r.diff(f"{w} audit.watch_list", audit.get("watch_list", []), h["audit"]["watch_list"])
         if "share_acl" in s:
-            r.skip(f"{w} share_acl", "hops cannot call sharing.smb.getacl")
+            acl = host.get("share_acl", {}).get(name)
+            if acl is None:
+                r.missing(f"{w} share_acl")
+            else:
+                r.diff(f"{w} share_acl", [share_ace(*e.split(), ids=ids) for e in s["share_acl"]],
+                       [host_share_ace(a, host) for a in acl["share_acl"]])
     for name in shares:
         if name not in rec.get("smb_shares", {}):
             r.extra(f"sharing.yaml smb_shares.{name}")
@@ -434,7 +473,12 @@ def check_system(rec, host, ids, r):
         if k in ("ui_address", "ui_v6address"):
             r.diff(w, [ids.address(a) for a in v], gen[k])
         elif k == "ui_certificate":
-            r.skip(w, "system.general.config masks ui_certificate")
+            # TrueNAS masks the chosen certificate; the choices name it only when there is one.
+            choices = list((host.get("system.general.ui_certificate_choices") or {}).values())
+            if len(choices) == 1:
+                r.diff(w, ids.name(v), choices[0])
+            else:
+                r.skip(w, f"TrueNAS masks the chosen certificate, and the Host offers {len(choices)} to choose from")
         else:
             r.diff(w, v, gen.get(k))
     for section, method in (("advanced", "system.advanced.config"), ("update", "update.config"),
@@ -467,7 +511,7 @@ def check_system(rec, host, ids, r):
         scripts.remove(h)
         r.diff(f"{w} timeout", s["timeout"], h["timeout"])
         r.diff(f"{w} enabled", s.get("enabled", True), h["enabled"])
-        r.skip(f"{w} command", "hops redacts init/shutdown script commands")
+        diff_command(r, f"{w} command", s, h["command"])
     for h in scripts:
         r.extra(f"system.yaml init_shutdown_scripts ({h['when']} {h['type']})")
 
@@ -494,7 +538,7 @@ def check_system(rec, host, ids, r):
         r.diff(f"{w} user", j["user"], h["user"])
         r.diff(f"{w} schedule", sched_text(j["schedule"]), sched_text(h["schedule"]))
         r.diff(f"{w} enabled", j.get("enabled", True), h["enabled"])
-        r.skip(f"{w} command", "hops redacts cron job commands")
+        diff_command(r, f"{w} command", j, h["command"])
     wanted = {j["description"] for j in rec.get("cron_jobs", {}).values()}
     for d in jobs:
         if d not in wanted:
@@ -525,6 +569,8 @@ def check_services(rec, host, ids, r):
             continue
         if isinstance(ssh.get(k), str) and ssh[k].startswith("[REDACTED"):
             r.skip(f"services.yaml ssh {k}", "hops redacts it")
+        elif k in ("password_login_groups", "password_login_users"):
+            r.diff(f"services.yaml ssh {k}", [ids.login(x) for x in v], ssh.get(k))
         else:
             r.diff(f"services.yaml ssh {k}", v, ssh.get(k))
     if "two_factor" in rec:
@@ -560,7 +606,11 @@ def check_identities(rec, host, ids, r, tsv):
         r.diff(f"{w} ssh_key", u.get("ssh_key", False), bool(h["sshpubkey"]))
         r.diff(f"{w} locked", u.get("locked", False), h["locked"])
         if "sudo_nopasswd" in u:
-            r.skip(f"{w} sudo_nopasswd", "hops redacts sudo commands")
+            have = h.get("sudo_commands_nopasswd")
+            if isinstance(have, list):
+                r.diff(f"{w} sudo_nopasswd", [fingerprint(c) for c in u["sudo_nopasswd"]], have)
+            else:
+                r.skip(f"{w} sudo_nopasswd", "hops redacts sudo commands; it fingerprints them from 2.1.0")
     for login, h in users.items():
         if login not in rec_users and login not in tsv_users:
             r.extra(f"identities.yaml users.{login}")
@@ -648,6 +698,7 @@ METHODS = (
     "system.ntpserver.query", "network.configuration.config", "initshutdownscript.query", "tunable.query",
     "cronjob.query", "certificate.query", "service.query", "ssh.config", "auth.twofactor.config", "audit.config",
     "user.query", "group.query", "api_key.query", "interface.query", "staticroute.query",
+    "boot.get_state", "system.general.ui_certificate_choices",
 )
 
 
@@ -673,10 +724,12 @@ def read_host(record, ids, batch=hops_batch):
     paths = permission_paths(record, ids)
     calls = [{"method": m} for m in METHODS]
     calls += [{"method": m, "params": [p]} for m in ("filesystem.stat", "filesystem.getacl") for p in paths]
+    calls += [{"method": "sharing.smb.getacl", "params": [{"share_name": name}]}
+              for name, s in record.get("sharing", {}).get("smb_shares", {}).items() if "share_acl" in s]
     answers = batch(calls)
     if len(answers) != len(calls):
         raise RuntimeError(f"hops truenas batch answered {len(answers)} of {len(calls)} calls")
-    host = {"stat": {}, "acl": {}}
+    host = {"stat": {}, "acl": {}, "share_acl": {}}
     for call, answer in zip(calls, answers):
         method, path = call["method"], (call.get("params") or [None])[0]
         if "error" in answer:
@@ -691,6 +744,8 @@ def read_host(record, ids, batch=hops_batch):
             host["stat"][path] = result
         elif method == "filesystem.getacl":
             host["acl"][path] = result
+        elif method == "sharing.smb.getacl":
+            host["share_acl"][path["share_name"]] = result
         else:
             host[method] = result
     return host
