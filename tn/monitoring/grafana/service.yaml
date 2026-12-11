@@ -11,8 +11,9 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 216M working set
-          memory: 384M
+          # Grafana 13 uses more than 12 did: a 380M working-set peak in its first two hours on 13.3.2, against
+          # 12's 30-day peak of 224M. Twice that short peak until a 30-day peak on 13 exists; tighten to 1.5x then.
+          memory: 768M
     depends_on:
       prometheus:
         condition: service_healthy
