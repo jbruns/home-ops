@@ -104,3 +104,79 @@ def test_fetch_sends_its_own_user_agent(tmp_path, monkeypatch):
     app = apply.App("x", "p", "1", "a" * 64, "https://example.invalid/x.apk")
     assert apply.fetch(app).read_bytes() == b"apk"
     assert seen["ua"] == apply.USER_AGENT
+
+
+def test_declared_directories_are_the_absolute_directory_keys():
+    cfg = ('savefile_directory = "/s/RetroArch/saves"\nvideo_driver = "vulkan"\nx_directory = "default"\n'
+           'log_dir = "/s/RetroArch/logs"\ncheat_database_path = "/s/RetroArch/cheats"\ninput_overlay = "/s/o.cfg"\n')
+    assert apply.declared_directories(cfg) == ["/s/RetroArch/saves", "/s/RetroArch/logs", "/s/RetroArch/cheats"]
+
+
+def test_retroarch_paths_all_live_under_one_root():
+    cfg = (HERE / "retroarch" / "retroarch.cfg").read_text()
+    dirs = apply.declared_directories(cfg)
+    assert len(dirs) >= 13 and all(d.startswith("/storage/emulated/0/RetroArch/") for d in dirs)
+    for preset in (HERE / "retroarch" / "config").rglob("*.slangp"):
+        assert '#reference "/storage/emulated/0/RetroArch/shaders/shaders_slang/' in preset.read_text(), preset
+
+
+def test_redact_drops_device_identifiers():
+    text, dropped = apply.redact("[Analytics]\nID = f00\n[General]\nWirelessMac = 00:17\nISOPath0 = x\n")
+    assert dropped == ["ID", "WirelessMac"] and "ISOPath0 = x" in text
+
+
+def test_merge_respects_ini_sections():
+    device = "[GCPad1]\nDevice = Android/1/Pad\nButtons/A = `old`\n[GCPad2]\nDevice = Android/1/Pad\n"
+    declared = "[GCPad1]\nButtons/A = `Button A`\nButtons/B = `Button X`\n[Hotkeys]\nDevice = Android/1/Pad\n"
+    out = apply.merge(device, declared)
+    assert out == (
+        "[GCPad1]\nDevice = Android/1/Pad\nButtons/A = `Button A`\nButtons/B = `Button X`\n"
+        "[GCPad2]\nDevice = Android/1/Pad\n"
+        "[Hotkeys]\nDevice = Android/1/Pad\n"
+    )
+    assert apply.merge(out, declared) == out
+
+
+def test_merge_appends_new_keys_to_the_last_line_of_their_section():
+    device = "[Core]\nA = 1\n\n[Next]\nB = 2\n"
+    assert apply.merge(device, "[Core]\nC = 3\n") == "[Core]\nA = 1\nC = 3\n\n[Next]\nB = 2\n"
+
+
+def test_redact_json_drops_credential_keys_at_any_depth():
+    import json
+    text, dropped = apply.redact_json('{"global": {"renderer": "vulkan", "achievementsToken": "x"}, "token": 1}')
+    assert json.loads(text) == {"global": {"renderer": "vulkan"}}
+    assert sorted(dropped) == ["achievementsToken", "token"]
+
+
+# RetroArch's folder name for each core Argosy launches (its save, state and config folders use it).
+CORE_FOLDERS = {
+    "mesen": "Mesen", "bsnes": "bsnes", "mupen64plus_next_gles3": "Mupen64Plus-Next", "gambatte": "Gambatte",
+    "mgba": "mGBA", "melondsds": "melonDS DS", "mednafen_psx_hw": "Beetle PSX HW",
+    "genesis_plus_gx": "Genesis Plus GX", "picodrive": "PicoDrive", "mednafen_saturn": "Beetle Saturn",
+    "flycast": "Flycast", "fbneo": "FinalBurn Neo", "mednafen_pce_fast": "Beetle PCE Fast",
+}
+
+
+def test_every_argosy_platform_names_an_installed_app_and_a_configured_core():
+    import json
+    doc = json.loads((HERE / "device" / "argosy" / "argosy-settings.json").read_text())
+    packages = {a.package for a in apply.load_apps().values()}
+    rows = doc["platform_setup"]["platforms"]
+    assert len({(r["slug"], r["fs_slug"]) for r in rows}) == len(rows)
+    for row in rows:
+        config = row["config"]
+        assert config["package_name"] in packages, row
+        if config["package_name"] == "com.retroarch.aarch64":
+            folder = HERE / "retroarch" / "config" / CORE_FOLDERS[config["core_name"]]
+            assert folder.is_dir(), row
+
+
+def test_declared_device_files_hold_no_credentials_or_device_ids():
+    files = [p for p in (HERE / "device").rglob("*") if p.is_file()]
+    assert files
+    for p in files:
+        if p.suffix == ".json":
+            assert apply.redact_json(p.read_text())[1] == [], p
+        else:
+            assert apply.redact(p.read_text())[1] == [], p
