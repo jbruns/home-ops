@@ -60,6 +60,20 @@ services:
       traefik.http.routers.vaultwarden-https.service: vaultwarden
       traefik.http.routers.vaultwarden-https.middlewares: vaultwarden-chain
 
+      # Vault imports skip the CrowdSec bouncer: its AppSec WAF drops (403) any import of more than a
+      # few entries, since each entry's fields count toward its argument limit (too_many_args). A
+      # bouncer twin without AppSec would add a fourth Cloudflare range list, which the cloudflare
+      # check (Repo Tooling) refuses. The route takes only a valid access token, so login stays the
+      # guarded door; the body's values are almost all ciphertext the WAF can't read. Exact path and
+      # POST only; every other Vaultwarden request keeps the bouncer and WAF.
+      traefik.http.routers.vaultwarden-import.rule: Host(`vault.${ALT_DOMAIN_HOME}`) && Method(`POST`) && PathRegexp(`(?i)^/+api/+ciphers/+import(-organization)?/*$$`)
+      traefik.http.routers.vaultwarden-import.priority: 1000
+      traefik.http.routers.vaultwarden-import.entrypoints: https
+      traefik.http.routers.vaultwarden-import.tls: true
+      traefik.http.routers.vaultwarden-import.tls.certresolver: ${CERT_RESOLVER}
+      traefik.http.routers.vaultwarden-import.service: vaultwarden
+      traefik.http.routers.vaultwarden-import.middlewares: vaultwarden-headers
+
       # Probe (GLOSSARY.md): the public path a user takes; see prometheus.yml
       probe.url: https://vault.${ALT_DOMAIN_HOME}/alive
 
