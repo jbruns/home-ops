@@ -25,7 +25,8 @@ services:
       # https://app.crowdsec.net/hub/collections
       # Reinstalled on every start, so a hub refresh cannot leave dangling links behind.
       # linux is the image's default base collection; whitelists (private IPs) left it.
-      - COLLECTIONS=crowdsecurity/linux crowdsecurity/traefik crowdsecurity/http-cve
+      # appsec-* hold the rules for the AppSec component (appsec.yaml), which the Traefik bouncer asks.
+      - COLLECTIONS=crowdsecurity/linux crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
       - PARSERS=crowdsecurity/whitelists
     labels:
       # Alert Tier (GLOSSARY.md): critical | warning | info
@@ -61,6 +62,15 @@ services:
       - type: bind
         source: ./nextcloud-preview-whitelist.yaml
         target: /etc/crowdsec/parsers/s02-enrich/nextcloud-preview-whitelist.yaml
+        read_only: true
+      # AppSec: its acquisition, and a config that lets Vaultwarden vault imports past the argument limit.
+      - type: bind
+        source: ./appsec.yaml
+        target: /etc/crowdsec/acquis.d/appsec.yaml
+        read_only: true
+      - type: bind
+        source: ./vaultwarden-import-appsec.yaml
+        target: /etc/crowdsec/appsec-configs/vaultwarden-import.yaml
         read_only: true
       # Local scenarios, loaded alongside the hub's.
       - type: bind

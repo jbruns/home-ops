@@ -1,0 +1,12 @@
+# A Vaultwarden vault import isn't refused for having too many arguments. Since 1.8.3 AppSec drops (403) any
+# request whose body has more fields than its argument limit (1000, too_many_args). An import sends a dozen
+# or more fields per vault entry, so an import of more than a few dozen entries never reached Vaultwarden.
+# Allowing the error restores the pre-1.8.3 behaviour for these requests only: the rules still run on the
+# first 1000 arguments, and the rest go uninspected; their values are ciphertext the client encrypted.
+# Matched by method and Vaultwarden's import paths, so no domain is named and every other request keeps the
+# limit.
+name: homeops/vaultwarden-import
+pre_eval:
+  - filter: req.Method == "POST" && req.URL.Path matches "(?i)^/+api/+ciphers/+import(-organization)?/*$"
+    apply:
+      - AllowProtocolError(ProtocolErrorTooManyArgs)

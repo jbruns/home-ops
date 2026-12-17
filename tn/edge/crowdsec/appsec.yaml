@@ -1,0 +1,10 @@
+# The AppSec component the Traefik bouncer sends each request to (crowdsecAppsecHost, crowdsec:7422). Before
+# this file was declared it lived only in the config volume, holding just crowdsecurity/appsec-default. Later
+# configs add their hooks to the earlier ones; scalar settings such as default_remediation come from the last.
+appsec_configs:
+  - crowdsecurity/appsec-default
+  - homeops/vaultwarden-import
+labels:
+  type: appsec
+listen_addr: 0.0.0.0:7422
+source: appsec
