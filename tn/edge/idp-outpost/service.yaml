@@ -8,7 +8,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: ghcr.io/goauthentik/proxy:2026.11.0@sha256:4d698efc87bc338e5052c5cb194c061d771c7ccab200e9b1d6501c8cdf37f022
+    image: ghcr.io/goauthentik/proxy:2026.11.1@sha256:a6a7097b461c4ce4823363e0bd246352a1278edda66bf905d8aaf91e946bc90b
     container_name: idp-outpost
     healthcheck:
       # The image's own check. 2026.8 replaced the /proxy binary with /authentik (the outpost was rewritten).
