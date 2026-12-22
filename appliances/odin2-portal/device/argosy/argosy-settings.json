@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "app_version": "3.5.0",
+  "settings": {
+    "theme_mode": "DARK",
+    "primary_color": -8271996,
+    "home_layout_config": "{\"selected\":\"CAROUSEL\",\"boxArt3d\":false,\"carousel\":{\"rowAlignment\":\"BOTTOM\",\"focusPosition\":\"LEADING\",\"inverted\":false,\"restingScale\":0.5,\"neighbourPush\":true,\"showPlatformBadge\":true},\"autoGrid\":{\"scrollAxis\":\"VERTICAL\",\"laneCount\":3,\"showTitles\":true,\"showAllGames\":false},\"customGrid\":{\"columns\":\"FILL\",\"rows\":3,\"autoAdd\":\"OFF\",\"showEmptySlots\":true,\"persistBlankPages\":false,\"autoFit\":true,\"pageCount\":0},\"columns\":{\"showAllGames\":false,\"columnCount\":\"AUTO\",\"hiddenThemes\":[],\"showPlatformColumns\":true,\"showInfoBand\":true},\"rails\":{\"showContinueWatching\":false,\"showNextUp\":true,\"showLibraries\":true}}",
+    "show_status_network": true,
+    "library_layout": "GRID",
+    "region_priority": "USA,World,Europe,Japan,Korea,China,Taiwan,Australia,Brazil,France,Germany,Italy,Spain",
+    "builtin_libretro_enabled": false
+  },
+  "platform_setup": {
+    "platforms": [
+      {
+        "slug": "nes",
+        "fs_slug": "nes",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "mesen"
+        }
+      },
+      {
+        "slug": "fds",
+        "fs_slug": "fds",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "mesen"
+        }
+      },
+      {
+        "slug": "snes",
+        "fs_slug": "snes",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "bsnes"
+        }
+      },
+      {
+        "slug": "n64",
+        "fs_slug": "n64",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "mupen64plus_next_gles3"
+        }
+      },
+      {
+        "slug": "ngc",
+        "fs_slug": "gamecube",
+        "config": {
+          "package_name": "org.dolphinemu.dolphinemu",
+          "display_name": "Dolphin"
+        }
+      },
+      {
+        "slug": "wii",
+        "fs_slug": "wii",
+        "config": {
+          "package_name": "org.dolphinemu.dolphinemu",
+          "display_name": "Dolphin"
+        }
+      },
+      {
+        "slug": "gb",
+        "fs_slug": "gb",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "gambatte"
+        }
+      },
+      {
+        "slug": "gbc",
+        "fs_slug": "gbc",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "gambatte"
+        }
+      },
+      {
+        "slug": "gba",
+        "fs_slug": "gba",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "mgba"
+        }
+      },
+      {
+        "slug": "nds",
+        "fs_slug": "nds",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "melondsds"
+        }
+      },
+      {
+        "slug": "3ds",
+        "fs_slug": "n3ds",
+        "config": {
+          "package_name": "org.azahar_emu.azahar",
+          "display_name": "Azahar"
+        }
+      },
+      {
+        "slug": "psx",
+        "fs_slug": "psx",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "mednafen_psx_hw"
+        }
+      },
+      {
+        "slug": "ps2",
+        "fs_slug": "ps2",
+        "config": {
+          "package_name": "com.armsx2",
+          "display_name": "ARMSX2"
+        }
+      },
+      {
+        "slug": "psp",
+        "fs_slug": "psp",
+        "config": {
+          "package_name": "org.ppsspp.ppsspp",
+          "display_name": "PPSSPP"
+        }
+      },
+      {
+        "slug": "sms",
+        "fs_slug": "mastersystem",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "genesis_plus_gx"
+        }
+      },
+      {
+        "slug": "genesis",
+        "fs_slug": "genesis",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "genesis_plus_gx"
+        }
+      },
+      {
+        "slug": "segacd",
+        "fs_slug": "segacd",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "genesis_plus_gx"
+        }
+      },
+      {
+        "slug": "sega32",
+        "fs_slug": "sega32x",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "picodrive"
+        }
+      },
+      {
+        "slug": "saturn",
+        "fs_slug": "saturn",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "mednafen_saturn"
+        }
+      },
+      {
+        "slug": "dc",
+        "fs_slug": "dreamcast",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "flycast"
+        }
+      },
+      {
+        "slug": "gamegear",
+        "fs_slug": "gamegear",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "genesis_plus_gx"
+        }
+      },
+      {
+        "slug": "fbneo",
+        "fs_slug": "fbneo",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "fbneo"
+        }
+      },
+      {
+        "slug": "tg16",
+        "fs_slug": "tg16",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "mednafen_pce_fast"
+        }
+      },
+      {
+        "slug": "turbografx-cd",
+        "fs_slug": "pcenginecd",
+        "config": {
+          "package_name": "com.retroarch.aarch64",
+          "display_name": "RetroArch (AArch64)",
+          "core_name": "mednafen_pce_fast"
+        }
+      }
+    ],
+    "games": [],
+    "launch_args": []
+  }
+}

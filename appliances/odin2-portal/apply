@@ -16,12 +16,14 @@ Usage:
   apply pin <app>      Download <app>'s APK at its pinned version and write its sha256 into apps.yaml.
   apply all            install, then push.
 
-push: each `key = "value"` file (*.cfg, *.opt, *.ini) is merged into the device's copy. A declared key replaces
-the device's value, and every key the repo doesn't declare is kept. Every other file is copied as is.
+push: each `key = "value"` file (*.cfg, *.opt, *.ini) is merged into the device's copy, section by section. A
+declared key replaces the device's value, and every key the repo doesn't declare is kept. Every other file is
+copied as is. pull leaves out any key that looks like a credential, in ini and JSON files alike.
 """
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -40,11 +42,13 @@ USER_AGENT = "odin2-portal-apply"
 SDCARD = "/sdcard"
 DATA = f"{SDCARD}/Android/data"
 
-# Declared trees, pushed by `push`: local folder -> device folder.
-RETROARCH = (HERE / "retroarch", f"{DATA}/com.retroarch.aarch64/files")
+# Where everything lives: internal storage only (README, "Paths"). RetroArch keeps one root, /sdcard/RetroArch;
+# only retroarch.cfg stays in its Android/data, because Argosy always launches RetroArch with that file.
+RETROARCH_CFG = (HERE / "retroarch" / "retroarch.cfg", f"{DATA}/com.retroarch.aarch64/files/retroarch.cfg")
+RETROARCH_ROOT = (HERE / "retroarch", f"{SDCARD}/RetroArch")  # every other file under retroarch/
 
-# Settings made on the device, which `pull` copies into device/<name>/ and `push` sends back. Only files matching
-# `keep` are copied, which leaves out RetroAchievements token files and the like.
+# Each standalone app's settings: `pull` copies them into device/<name>/, and `push` sends device/<name>/ back. Only
+# files matching `keep` are copied, which leaves out RetroAchievements token files and the like.
 @dataclass(frozen=True)
 class Pulled:
     name: str
@@ -54,16 +58,21 @@ class Pulled:
 PULLED = (
     # About > Export writes it; import it from About > Import after a push. It holds no accounts.
     Pulled("argosy", SDCARD, r"^argosy-settings\.json$"),
-    Pulled("dolphin", f"{DATA}/org.dolphinemu.dolphinemu/files/Config", r"\.ini$"),
-    Pulled("armsx2", f"{DATA}/com.armsx2/files/inis", r"\.ini$"),
-    Pulled("azahar", f"{DATA}/org.azahar_emu.azahar/files/config", r"\.ini$"),
-    Pulled("ppsspp", f"{DATA}/org.ppsspp.ppsspp/files/PSP/SYSTEM", r"^(ppsspp|controls)\.ini$"),
+    Pulled("dolphin", f"{DATA}/org.dolphinemu.dolphinemu/files/Config", r"^(Dolphin|GFX|GCPadNew|WiimoteNew)\.ini$"),
+    # ARMSX2 keeps its settings in private preferences and rewrites PCSX2-Android.ini from them on every launch. It
+    # reads armsx2-settings.json only on its first run, and keeps the file up to date after that.
+    Pulled("armsx2", f"{DATA}/com.armsx2/files", r"^armsx2-settings\.json$"),
+    Pulled("azahar", f"{SDCARD}/Azahar/config", r"^config\.ini$"),
+    # PPSSPP's memory stick is the root of internal storage (README), where Argosy looks for PSP/SAVEDATA.
+    Pulled("ppsspp", f"{SDCARD}/PSP/SYSTEM", r"^(ppsspp|controls)\.ini$"),
 )
 DEVICE = HERE / "device"
 
 MERGED = {".cfg", ".opt", ".ini"}
 # A line whose key looks like a credential never leaves the device.
 SECRET_KEY = re.compile(r"(?i)(token|passw|secret|api_?key|cheevos_username|cheevos_password)")
+# Keys that identify this one device (Dolphin's analytics ID and Wii MAC). The app makes new ones, so they aren't kept.
+DEVICE_KEY = re.compile(r"^(ID|WirelessMac)$")
 LINE = re.compile(r'^\s*([^#;\[\s][^=]*?)\s*=\s*(.*?)\s*$')
 
 
@@ -149,24 +158,63 @@ def parse(text: str) -> dict[str, str]:
     return out
 
 
+SECTION = re.compile(r"^\s*\[([^\]]+)\]\s*$")
+
+
+def parse_sections(text: str) -> dict[str, dict[str, str]]:
+    """Keys by INI section, in file order; keys before any [section] header are under ""."""
+    out: dict[str, dict[str, str]] = {"": {}}
+    section = ""
+    for line in text.splitlines():
+        if m := SECTION.match(line):
+            section = m.group(1)
+            out.setdefault(section, {})
+        elif m := LINE.match(line):
+            out[section].setdefault(m.group(1), m.group(2))
+    return out
+
+
 def merge(device: str, declared: str) -> str:
-    """The device's file with each declared key set to the declared value: replaced where the device has the
-    key (first occurrence; later duplicates are dropped), appended in declared order where it hasn't."""
-    want = parse(declared)
-    seen: set[str] = set()
-    lines = []
+    """The device's file with each declared key set to the declared value, section by section: replaced where
+    the device has the key (first occurrence; later duplicates in that section are dropped), otherwise added after
+    the last key of its section, or in a new section at the end."""
+    want = parse_sections(declared)
+    seen: dict[str, set[str]] = {}
+    lines: list[str] = []
+    end_of: dict[str, int] = {"": 0}  # where a missing key of each section goes: after its last key line
+    section = ""
     for line in device.splitlines():
-        m = LINE.match(line)
-        if m and m.group(1) in want:
-            key = m.group(1)
-            if key in seen:
-                continue
-            seen.add(key)
-            lines.append(f"{key} = {want[key]}")
-        else:
+        if m := SECTION.match(line):
+            section = m.group(1)
             lines.append(line)
-    lines += [f"{k} = {v}" for k, v in want.items() if k not in seen]
-    return "\n".join(lines) + "\n"
+            end_of[section] = len(lines)
+            continue
+        m = LINE.match(line)
+        if m and m.group(1) in want.get(section, {}):
+            key = m.group(1)
+            if key in seen.setdefault(section, set()):
+                continue
+            seen[section].add(key)
+            line = f"{key} = {want[section][key]}"
+        lines.append(line)
+        if m:
+            end_of[section] = len(lines)
+    inserts: dict[int, list[str]] = {}
+    tail: list[str] = []
+    for sec, keys in want.items():
+        missing = [f"{k} = {v}" for k, v in keys.items() if k not in seen.get(sec, set())]
+        if not missing:
+            continue
+        if sec in end_of:
+            inserts.setdefault(end_of[sec], []).extend(missing)
+        else:
+            tail += [f"[{sec}]", *missing]
+    out: list[str] = []
+    for i in range(len(lines) + 1):
+        out += inserts.get(i, [])
+        if i < len(lines):
+            out.append(lines[i])
+    return "\n".join(out + tail) + "\n"
 
 
 def redact(text: str) -> tuple[str, list[str]]:
@@ -174,11 +222,31 @@ def redact(text: str) -> tuple[str, list[str]]:
     kept, dropped = [], []
     for line in text.splitlines():
         m = LINE.match(line)
-        if m and SECRET_KEY.search(m.group(1)):
+        if m and (SECRET_KEY.search(m.group(1)) or DEVICE_KEY.match(m.group(1))):
             dropped.append(m.group(1))
         else:
             kept.append(line)
     return "\n".join(kept) + "\n", dropped
+
+
+def redact_json(text: str) -> tuple[str, list[str]]:
+    """Drop every object key, at any depth, that looks like a credential; return the JSON and the dropped keys."""
+    dropped: list[str] = []
+
+    def clean(node):
+        if isinstance(node, dict):
+            kept = {}
+            for k, v in node.items():
+                if SECRET_KEY.search(k):
+                    dropped.append(k)
+                else:
+                    kept[k] = clean(v)
+            return kept
+        if isinstance(node, list):
+            return [clean(v) for v in node]
+        return node
+
+    return json.dumps(clean(json.loads(text)), indent=2) + "\n", dropped
 
 
 # --- adb -------------------------------------------------------------------------------------------------------
@@ -190,6 +258,8 @@ def adb(*args: str, capture: bool = False, check: bool = True) -> subprocess.Com
 def remote_read(path: str) -> str | None:
     r = adb("shell", f"cat '{path}' 2>/dev/null", capture=True, check=False)
     return r.stdout if r.returncode == 0 else None
+
+
 
 
 def remote_write(path: str, text: str) -> None:
@@ -204,15 +274,21 @@ def remote_write(path: str, text: str) -> None:
 def push_file(local: Path, remote: str) -> None:
     adb("shell", f"mkdir -p '{remote.rsplit('/', 1)[0]}'")
     adb("push", str(local), remote, capture=True)
+    # adb's files belong to `shell`. In an app's Android/data, group write lets that app, and Argosy (which writes
+    # RetroAchievements credentials into retroarch.cfg), change them. Elsewhere chmod is refused, harmlessly.
+    adb("shell", f"chmod 660 '{remote}' 2>/dev/null", capture=True, check=False)
 
 
-def push_tree(local: Path, remote: str) -> None:
-    for path in sorted(p for p in local.rglob("*") if p.is_file()):
+def push_merged(local: Path, target: str) -> None:
+    remote_write(target, merge(remote_read(target) or "", local.read_text()))
+    print(f"merged {target}", file=sys.stderr)
+
+
+def push_tree(local: Path, remote: str, skip: frozenset[Path] = frozenset()) -> None:
+    for path in sorted(p for p in local.rglob("*") if p.is_file() and p not in skip):
         target = f"{remote}/{path.relative_to(local).as_posix()}"
         if path.suffix in MERGED:
-            current = remote_read(target) or ""
-            remote_write(target, merge(current, path.read_text()))
-            print(f"merged {target}", file=sys.stderr)
+            push_merged(path, target)
         else:
             push_file(path, target)
             print(f"pushed {target}", file=sys.stderr)
@@ -236,12 +312,22 @@ def cmd_install() -> None:
             raise ApplyError(f"{app.name}: installed, but package {app.package} isn't there; fix apps.yaml")
 
 
+def declared_directories(cfg: str) -> list[str]:
+    """The folders retroarch.cfg declares (*_directory, *_dir, *_path). RetroArch ignores one whose folder doesn't
+    exist and falls back to its default."""
+    return [v.strip('"') for k, v in parse(cfg).items()
+            if k.endswith(("_directory", "_dir", "_path")) and v.strip('"').startswith("/")]
+
+
 def cmd_push() -> None:
     require_device()
-    local, remote = RETROARCH
-    if remote_read(f"{remote}/retroarch.cfg") is None:
+    cfg, cfg_remote = RETROARCH_CFG
+    if remote_read(cfg_remote) is None:
         raise ApplyError("RetroArch has no retroarch.cfg yet: open RetroArch once, quit it, and run push again")
-    push_tree(local, remote)
+    for d in declared_directories(cfg.read_text()):
+        adb("shell", f"mkdir -p '{d}'")
+    push_merged(cfg, cfg_remote)
+    push_tree(*RETROARCH_ROOT, skip=frozenset({cfg}))
     for p in PULLED:
         if (DEVICE / p.name).is_dir():
             push_tree(DEVICE / p.name, p.remote)
@@ -257,7 +343,11 @@ def cmd_pull() -> None:
             continue
         for n in names:
             text = remote_read(f"{p.remote}/{n}") or ""
-            if Path(n).suffix in MERGED:
+            if Path(n).suffix == ".json":
+                text, dropped = redact_json(text)
+                for key in dropped:
+                    print(f"left out {p.name}/{n}: {key}", file=sys.stderr)
+            elif Path(n).suffix in MERGED:
                 text, dropped = redact(text)
                 for key in dropped:
                     print(f"left out {p.name}/{n}: {key}", file=sys.stderr)

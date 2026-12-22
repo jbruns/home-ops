@@ -1,0 +1,13 @@
+{
+  "global": {
+    "renderer": "vulkan",
+    "upscaleFloat": 3.0,
+    "vsyncEnable": false,
+    "vsyncQueueSize": 2,
+    "aspectRatio": 1,
+    "eeCycleRate": 0,
+    "eeCycleSkip": 0,
+    "audioTimeStretch": true,
+    "audioOpenSLES": false
+  }
+}
