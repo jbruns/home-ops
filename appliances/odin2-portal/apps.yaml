@@ -46,8 +46,8 @@ apps:
     purpose: PS2. Argosy syncs its memory cards (ADR 0022 picks it over NetherSX2); states stay on the device.
     package: com.armsx2
     # renovate: datasource=github-release-attachments depName=ARMSX2/ARMSX2 versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
-    version: 3.0.3
-    sha256: c9911d4293d55c167cd099035b9941ca8c3cc146be1e5feede69192db1fd2c89
+    version: 3.0.4
+    sha256: 688bfa6d4dd410fcf70f4a806d85f487b0b78baf0000545b1f9c20d93112116c
     url: https://github.com/ARMSX2/ARMSX2/releases/download/{version}/ARMSX2-{version}-a13-armv8.2-sdk33.apk
 
   azahar:
