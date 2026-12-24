@@ -6,7 +6,7 @@ services:
     extends:
       file: ../_baseline.yaml
       service: baseline
-    image: a1ex4/ownfoil:2.5.0@sha256:123130aad6a260b1eeacf3968b6b56fbf510662034faab2f4cd2da08d967f3f7
+    image: a1ex4/ownfoil:2.5.1@sha256:5e0b02b3ae545666c2fa9fd8b4835c94de6303083e8fbfc7b2ecd73626aa84cd
     container_name: ownfoil
     # run.sh only adds a user, chowns /app and sudo's to PUID; start the app as that user instead,
     # so no caps. /app/data (TitleDB, rebuilt at start) was chowned by run.sh; it is a tmpfs now,
