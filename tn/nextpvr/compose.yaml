@@ -5,7 +5,7 @@ services:
     extends:
       file: ../_baseline.yaml
       service: baseline
-    image: nextpvr/nextpvr_amd64:stable@sha256:79841be624d5719153ac7d2303c55fe671aa7d6feed3eaeb4020d5e418f00546
+    image: nextpvr/nextpvr_amd64:stable@sha256:27966513c0441ffe8a91334ef303813ab73d999ad3b4f36341d8c47556b7ce37
     container_name: nextpvr
     user: ${NEXTPVR_UID}:${MEDIA_SHARED_GID}
     deploy:
