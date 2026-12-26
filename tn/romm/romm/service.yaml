@@ -46,9 +46,9 @@ services:
     deploy:
       resources:
         limits:
-          # Unmeasured: RomM asks for 2 GB to be comfortable, and scans spike. Measure the 30-day peak and tighten
-          # (#912).
-          memory: 2G
+          # 70-day peak 1807M working set, to 2026-12-26, in the first full scan on 5.4. On 5.5, quick scans and the
+          # LaunchBox update peaked at 807M; no full scan has run on 5.5 yet.
+          memory: 2560M
     # https://github.com/rommapp/romm/blob/5.5.1/env.template ; only what differs from upstream's defaults, plus what
     # this Stack relies on. Secrets (auth key, DB password, OIDC client and issuer, provider keys) are in romm.sops.env.
     environment:

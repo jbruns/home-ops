@@ -15,8 +15,8 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 938M working set, measured on the bind-mounted script before the image
-          memory: 1536M
+          # 70-day peak 1308M working set, to 2026-12-26
+          memory: 2G
     read_only: true
     depends_on:
       docker-socket-proxy:

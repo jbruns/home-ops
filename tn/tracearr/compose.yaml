@@ -11,8 +11,8 @@ services:
     deploy:
       resources:
         limits:
-          # Image minimum is 3GB (PostgreSQL + Redis + Node.js); 30-day peak 714M working set
-          memory: 3G
+          # Image minimum is 3GB (PostgreSQL + Redis + Node.js); 70-day peak 2239M working set, to 2026-12-26
+          memory: 3584M
     ulimits:
       nofile:
         soft: 65536

@@ -19,8 +19,8 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 1068M working set
-          memory: 1792M
+          # 70-day peak 1508M working set, to 2026-12-26
+          memory: 2304M
     command:
       # https://github.com/google/cadvisor/blob/master/docs/running.md#with-docker
       # https://github.com/google/cadvisor/issues/3139

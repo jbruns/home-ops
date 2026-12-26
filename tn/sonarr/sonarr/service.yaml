@@ -78,8 +78,8 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 34M working set
-          memory: 64M
+          # 70-day peak 47M working set, to 2026-12-26
+          memory: 96M
     depends_on:
       sonarr:
         condition: service_healthy

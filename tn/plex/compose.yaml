@@ -97,8 +97,9 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 634M
-          memory: 1G
+          # Held at the old 1G limit every night during maintenance, with thousands of kernel OOM kills and 9 server
+          # restarts, so its real peak is unmeasured. Generous until a 30-day peak at this limit exists, then 1.5x that.
+          memory: 3G
         reservations:
           devices:
             - driver: nvidia

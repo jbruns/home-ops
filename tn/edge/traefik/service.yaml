@@ -10,8 +10,8 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 252M working set
-          memory: 384M
+          # 70-day peak 382M working set, to 2026-12-26
+          memory: 576M
     group_add:
       - ${DOCKER_GID}
     depends_on:

@@ -10,8 +10,8 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 219M working set
-          memory: 384M
+          # 70-day peak 372M working set, to 2026-12-26
+          memory: 576M
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health"]
       interval: 30s

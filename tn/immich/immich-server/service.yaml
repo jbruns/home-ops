@@ -13,9 +13,9 @@ services:
     deploy:
       resources:
         limits:
-          # Immich asks for 6G RAM for the whole Stack (requirements); the server holds the API, the
-          # job workers, thumbnailing and ffmpeg. Revisit after 30 days of working-set data.
-          memory: 4G
+          # 70-day peak 4074M working set, to 2026-12-26; the server holds the API, the job workers, thumbnailing and
+          # ffmpeg.
+          memory: 6G
         reservations:
           # Hardware transcoding with NVENC/NVDEC (hwaccel.transcoding.yml nvenc), shared with Plex,
           # Emby and Open WebUI.

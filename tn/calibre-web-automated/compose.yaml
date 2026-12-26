@@ -141,9 +141,8 @@ services:
     deploy:
       resources:
         limits:
-          # Unmeasured. CWA runs the same calibredb plus conversions and peaked at 293M in 30 days; the
-          # /tmp tmpfs counts against this too.
-          memory: 768M
+          # 70-day peak 136M working set, to 2026-12-26; the /tmp tmpfs counts against this too.
+          memory: 256M
           # One core, so a batch of embeds never crowds CWA or the Host.
           cpus: "1"
     read_only: true

@@ -14,9 +14,9 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 38M is rcb alone (backups run in a separate, unlimited runner container), but
-          # manual rcb status/snapshots run restic here too; 64M OOM-killed it.
-          memory: 512M
+          # rcb alone peaks near 38M (backups run in a separate, unlimited runner container), but manual rcb
+          # status/snapshots run restic here too: 70-day peak 384M working set, to 2026-12-26; 64M OOM-killed it.
+          memory: 576M
     healthcheck:
       test: ["CMD", "pgrep", "crond"]
       interval: 30s

@@ -87,8 +87,6 @@ RomM matched with what each Build made. It authenticates as its own RomM user:
 
 ## Notes
 
-- **Memory:** the memory limits of `romm`, `romm-mariadb` and `romm-valkey` are unmeasured guesses. Once a month of
-  use has passed, set each to about 1.5 times its 30-day peak (#912).
 - **Scans:** the file watcher stays off. Stage Select asks RomM to scan, and a nightly quick scan runs at 04:30.
   Turning the watcher on would double-scan every Build and push Stage Select into backoff.
 - **Netplay:** off. It would switch every player to nightly EmulatorJS from a CDN. Turning it on means ICE servers in

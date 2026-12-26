@@ -13,9 +13,9 @@ services:
     deploy:
       resources:
         limits:
-          # Unmeasured: vaultwarden-mariadb's 30-day peak is 230M with the default buffer pool. Measure and
-          # tighten (#912).
-          memory: 1G
+          # 70-day peak 1019M working set, to 2026-12-26, growing over 16 days with the default 128M buffer pool until a
+          # restart; about 575M since.
+          memory: 1536M
     stop_grace_period: 60s
     # The image's check, via its healthcheck user (.my-healthcheck.cnf in the datadir).
     healthcheck:
