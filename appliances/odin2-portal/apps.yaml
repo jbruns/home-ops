@@ -13,8 +13,8 @@ apps:
     purpose: Home launcher and the only RomM client; delivers games and BIOS, syncs saves and states.
     package: com.nendo.argosy
     # renovate: datasource=github-release-attachments depName=rommapp/argosy-launcher
-    version: v3.9.0
-    sha256: c98d2a79a866fe9ba79b5779562fa4b4f6cf0affab9037db5d0732d038d853c8
+    version: v3.10.0
+    sha256: 1ad0bdda88c4fd745516c750104595aab3b06bf1fc18bae7e3e0507e51371a5f
     url: https://github.com/rommapp/argosy-launcher/releases/download/{version}/argosy-{version}-arm64.apk
 
   retroarch:
