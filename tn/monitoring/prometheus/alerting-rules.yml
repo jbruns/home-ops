@@ -210,17 +210,46 @@ groups:
       # The kernel killed a process in the container for exceeding its memory limit (the Baseline
       # sets one on every Service, ADR 0007). Fires at the Service's Tier even when the container
       # survives, e.g. when only a worker process was killed. Raise the limit or find the leak.
+      # Two independent signals (#1046), either of which fires it: cAdvisor counts every kill, but only
+      # while it can read the kernel log, and reported 0 for months when it couldn't; Docker's
+      # OOMKilled flag (container-health-exporter) marks the first kill since the container started,
+      # so only its turning on counts. OomDetectionBroken fires when they disagree.
       - alert: ContainerOOMKilled
         expr: |
-          sum by (name, container_label_tier, container_label_com_docker_compose_project) (
-            increase(container_oom_events_total{container_label_tier=~"critical|warning", container_label_com_docker_compose_project!=""}[15m])
-          ) > 0
-        labels:
-          tier: "{{ $labels.container_label_tier }}"
-          stack: "{{ $labels.container_label_com_docker_compose_project }}"
+          max by (name, tier, stack) (
+            label_replace(label_replace(
+              increase(container_oom_events_total{container_label_tier=~"critical|warning", container_label_com_docker_compose_project!=""}[15m]) > 0,
+            "tier", "$1", "container_label_tier", "(.*)"), "stack", "$1", "container_label_com_docker_compose_project", "(.*)")
+          )
+          or
+          max by (name, tier, stack) (
+            label_replace(
+              container_oom_killed{tier=~"critical|warning", stack!=""} == 1 unless container_oom_killed offset 15m == 1,
+            "name", "$1", "container", "(.*)")
+          )
         annotations:
           summary: "{{ $labels.name }} was OOM-killed"
           description: "The kernel killed a process in {{ $labels.name }} for exceeding its memory limit in the last 15 minutes."
+
+      # Docker's OOMKilled flag turned on, but cAdvisor counted no kill for that container: cAdvisor's
+      # kernel-log path is blind again (#1046: no /dev/kmsg, or no CAP_SYSLOG), so its counter reads 0
+      # everywhere and only the flag's first kill per start still reaches ContainerOOMKilled. Any Tier
+      # counts: the evidence is about the detector, not the container. `for` covers scrape lag between
+      # the two.
+      - alert: OomDetectionBroken
+        expr: |
+          max by (name) (
+            label_replace(container_oom_killed == 1 unless container_oom_killed offset 15m == 1, "name", "$1", "container", "(.*)")
+          )
+          unless on (name)
+          max by (name) (increase(container_oom_events_total[15m]) > 0)
+        for: 5m
+        labels:
+          tier: warning
+          stack: monitoring
+        annotations:
+          summary: cAdvisor is missing OOM kills
+          description: "Docker reports {{ $labels.name }} OOM-killed, but cAdvisor counted no kill for it; check that cAdvisor has /dev/kmsg and CAP_SYSLOG."
 
       # Only meaningful once a container has a memory limit.
       - alert: ContainerMemoryNearLimit

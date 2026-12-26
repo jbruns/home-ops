@@ -364,6 +364,34 @@ tests:
         eval_time: 16m
         exp_samples: []
 
+  - name: ContainerOOMKilled fires once when Docker's OOMKilled flag turns on, even without cAdvisor
+    interval: 1m
+    input_series:
+      - series: container_oom_killed{job="container-health",container="vaultwarden",stack="vaultwarden",tier="critical"}
+        values: 0 0 1+0x40
+      - series: container_oom_killed{job="container-health",container="exporter",stack="monitoring",tier="info"}
+        values: 0 0 1+0x40
+    promql_expr_test:
+      - expr: &oomflag sum by (alertname, tier, stack, name) (ALERTS{alertname="ContainerOOMKilled",alertstate="firing"})
+        eval_time: 1m
+        exp_samples: []
+      - expr: *oomflag
+        eval_time: 2m
+        exp_samples:
+          - labels: '{alertname="ContainerOOMKilled",tier="critical",stack="vaultwarden",name="vaultwarden"}'
+            value: 1
+      - expr: *oomflag
+        eval_time: 16m
+        exp_samples:
+          - labels: '{alertname="ContainerOOMKilled",tier="critical",stack="vaultwarden",name="vaultwarden"}'
+            value: 1
+      - expr: *oomflag
+        eval_time: 17m
+        exp_samples: []
+      - expr: *oomflag
+        eval_time: 40m
+        exp_samples: []
+
   - name: IdpOutpostDisconnected preserves the IdP Dependency inhibition labels
     interval: 1m
     input_series:
