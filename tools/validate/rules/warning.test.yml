@@ -149,6 +149,14 @@ tests:
       - expr: *memory
         eval_time: 16m
         exp_samples: []
+    alert_rule_test:
+      - alertname: ContainerHealthExporterBlind
+        eval_time: 5m
+        exp_alerts:
+          - exp_labels: {tier: warning, stack: monitoring, name: docker-socket-proxy}
+            exp_annotations:
+              summary: container-health-exporter cannot read the Docker API
+              description: "container-health-exporter has not read the Docker API through docker-socket-proxy for 5 minutes; Uptime of Services that are not Exposed Services, ContainerLeftoverName, OomDetectionBroken and ContainerOOMKilled's Docker signal are blind."
 
   # Without homeops_container_declared (node-exporter's textfile), ContainerDown cannot fire.
   - name: DeclaredContainersMissing reports a missing declared-containers textfile
