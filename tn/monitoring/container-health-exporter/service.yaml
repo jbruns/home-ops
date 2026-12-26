@@ -7,7 +7,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: ghcr.io/jbruns/container-health-exporter:1.0.0@sha256:3ab4c8d11ecfdfb6af4c1f7e8599fd7f63459440e4149f297f1f67ba175e08a8
+    image: ghcr.io/jbruns/container-health-exporter:1.1.0@sha256:8717c1b70ad5d43b3016e00cb3ce78d4663f42ca7a385a536c29e880e302acfe
     container_name: container-health-exporter
     user: ${MONITORING_UID}:${MONITORING_GID}
     deploy:
