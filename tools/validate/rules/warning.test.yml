@@ -149,6 +149,14 @@ tests:
       - expr: *memory
         eval_time: 16m
         exp_samples: []
+    alert_rule_test:
+      - alertname: ContainerHealthExporterBlind
+        eval_time: 5m
+        exp_alerts:
+          - exp_labels: {tier: warning, stack: monitoring, name: docker-socket-proxy}
+            exp_annotations:
+              summary: container-health-exporter cannot read the Docker API
+              description: "container-health-exporter has not read the Docker API through docker-socket-proxy for 5 minutes; Uptime of Services that are not Exposed Services, ContainerLeftoverName, OomDetectionBroken and ContainerOOMKilled's Docker signal are blind."
 
   # Without homeops_container_declared (node-exporter's textfile), ContainerDown cannot fire.
   - name: DeclaredContainersMissing reports a missing declared-containers textfile
@@ -616,3 +624,36 @@ tests:
       - expr: *ssfetch
         eval_time: 40m
         exp_samples: []
+
+  - name: OomDetectionBroken fires when Docker's OOMKilled flag turns on and cAdvisor counted nothing
+    interval: 1m
+    input_series:
+      # Both signals see plex's kill; cAdvisor misses romm's.
+      - series: container_oom_killed{job="container-health",container="plex",stack="plex",tier="warning"}
+        values: 0 0 1+0x30
+      - series: container_oom_events_total{name="plex",container_label_tier="warning",container_label_com_docker_compose_project="plex"}
+        values: 0 0 1+0x30
+      - series: container_oom_killed{job="container-health",container="romm",stack="romm",tier="warning"}
+        values: 0 0 1+0x30
+      - series: container_oom_events_total{name="romm",container_label_tier="warning",container_label_com_docker_compose_project="romm"}
+        values: 0+0x32
+    promql_expr_test:
+      - expr: &oombroken sum by (alertname, tier, stack, name) (ALERTS{alertname="OomDetectionBroken",alertstate="firing"})
+        eval_time: 6m
+        exp_samples: []
+      - expr: *oombroken
+        eval_time: 7m
+        exp_samples:
+          - labels: '{alertname="OomDetectionBroken",tier="warning",stack="monitoring",name="romm"}'
+            value: 1
+      - expr: *oombroken
+        eval_time: 17m
+        exp_samples: []
+      # Both signals for one kill still make one ContainerOOMKilled per container.
+      - expr: sum by (alertname, tier, stack, name) (ALERTS{alertname="ContainerOOMKilled",alertstate="firing"})
+        eval_time: 3m
+        exp_samples:
+          - labels: '{alertname="ContainerOOMKilled",tier="warning",stack="plex",name="plex"}'
+            value: 1
+          - labels: '{alertname="ContainerOOMKilled",tier="warning",stack="romm",name="romm"}'
+            value: 1
