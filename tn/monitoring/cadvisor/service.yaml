@@ -7,8 +7,13 @@ services:
       service: baseline
     image: ghcr.io/google/cadvisor:v0.61.1@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916
     container_name: cadvisor
-    # Root, but must read other users' overlay2 dirs to count container disk usage and inodes.
-    cap_add: [DAC_READ_SEARCH]
+    # Root, but must read other users' overlay2 dirs to count container disk usage and inodes (DAC_READ_SEARCH), and
+    # the kernel log for OOM kills (SYSLOG; the Host sets kernel.dmesg_restrict=1).
+    cap_add: [DAC_READ_SEARCH, SYSLOG]
+    # oom_event reads OOM kills from the kernel log; without it container_oom_events_total stays 0 and
+    # ContainerOOMKilled is blind (#1046).
+    devices:
+      - /dev/kmsg:/dev/kmsg:r
     healthcheck:
       test: ["CMD", "wget", "-q", "--tries=1", "--spider", "http://127.0.0.1:8080/healthz"]
       interval: 30s
