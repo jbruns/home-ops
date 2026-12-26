@@ -23,8 +23,8 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 796M
-          memory: 1200M
+          # 70-day peak 1076M working set, to 2026-12-26
+          memory: 1664M
     # Admin settings are declared here: a setting set by environment is locked in the UI. Only values
     # that differ from upstream's defaults are pinned; secrets (API keys, Downloader logins, the OIDC
     # client) are in shelfmark.sops.env. Mirror lists and cache tunables stay upstream-maintained; path

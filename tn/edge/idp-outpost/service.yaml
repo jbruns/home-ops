@@ -21,7 +21,8 @@ services:
     deploy:
       resources:
         limits:
-          memory: 192M
+          # 70-day peak 139M working set, to 2026-12-26
+          memory: 256M
     environment:
       # The IdP is not under this Host's DOMAIN.
       AUTHENTIK_HOST: ${IDP_URL}

@@ -12,8 +12,8 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 734M working set
-          memory: 1280M
+          # 70-day peak 947M working set, to 2026-12-26
+          memory: 1536M
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7878/ping"]
       interval: 30s

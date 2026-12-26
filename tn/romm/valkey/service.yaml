@@ -28,9 +28,9 @@ services:
     deploy:
       resources:
         limits:
-          # Unmeasured, and sized for the LaunchBox store that left Valkey in 5.5, so expect to cut it. Measure and
-          # tighten (#912).
-          memory: 1G
+          # 36M working-set peak on 5.5, RDB save forks included, to 2026-12-26 (276M on 5.4, with the LaunchBox store
+          # that left Valkey in 5.5). Room for the scan queue.
+          memory: 128M
     # The password lives in a config file, never in process arguments or the environment (#496).
     command: ["valkey-server", "/etc/valkey/valkey.conf"]
     configs:

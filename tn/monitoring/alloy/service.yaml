@@ -11,8 +11,8 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 221M working set
-          memory: 384M
+          # 70-day peak 280M working set, to 2026-12-26
+          memory: 448M
     # Reads container logs through the Docker API
     group_add:
       - ${DOCKER_GID}

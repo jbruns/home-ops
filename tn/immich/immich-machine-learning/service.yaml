@@ -14,9 +14,9 @@ services:
     deploy:
       resources:
         limits:
-          # The CLIP model in immich-config.json peaks at ~3.9G RSS at f32 (Immich's model table),
-          # plus buffalo_l, OCR and the CUDA runtime. Revisit after 30 days of working-set data.
-          memory: 8G
+          # 70-day peak 5909M working set, to 2026-12-26: the CLIP model in immich-config.json (~3.9G RSS at f32),
+          # buffalo_l, OCR and the CUDA runtime.
+          memory: 9G
         reservations:
           # CUDA inference, shared with Plex, Emby and Open WebUI. Idle models unload after
           # MACHINE_LEARNING_MODEL_TTL (300s default), freeing the VRAM.

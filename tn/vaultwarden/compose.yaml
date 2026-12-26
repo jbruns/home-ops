@@ -18,8 +18,9 @@ services:
     deploy:
       resources:
         limits:
-          # 30-day peak 103M working set
-          memory: 160M
+          # 70-day peak 154M working set, to 2026-12-26. It steps up and stays (42M to 154M in the 19 days after a
+          # restart); if it keeps climbing here, it is a leak, not a size.
+          memory: 256M
     environment:
       # https://github.com/dani-garcia/vaultwarden/blob/main/.env.template
       # Anything saved in the admin page goes to /data/config.json and overrides these (and the
