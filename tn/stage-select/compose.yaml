@@ -26,8 +26,7 @@ services:
     deploy:
       resources:
         limits:
-          # stage-select: #491
-          memory: 8G
+          memory: 2G
     environment:
       - TZ=${TZ}
       - STAGE_SELECT_OPERATOR_TOKEN_FILE=/run/secrets/stage_select_operator_token
