@@ -104,6 +104,11 @@ services:
       retries: 3
       start_period: 60s
       start_interval: 5s
+    # The database's default charset must match its tables (utf8mb3_general_ci). It is stored in the data volume, not
+    # here, and a fresh init sets utf8mb4 instead. Vaultwarden's migrations create tables with the default, and a
+    # foreign key between the two charsets fails ("Missing index for constraint"), as in the 1.38.0 upgrade (#1056).
+    # After loading a dump into a fresh volume, before starting Vaultwarden:
+    #   ALTER DATABASE <database> CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci;
     environment:
       - MARIADB_ROOT_PASSWORD_FILE=/run/secrets/vaultwarden_mariadb_root_password
       # root only via the local socket (hops db logs in that way); no root@% on a fresh init.
