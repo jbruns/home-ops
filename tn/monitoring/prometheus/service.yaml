@@ -87,7 +87,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: python:3.15.3-alpine3.24@sha256:315e3e6a49546e67c43efebfa20a946677288ac700f2361a1726d04ed202a18c
+    image: python:3.15.3-alpine3.24@sha256:8dd93c7c85ffa0a934cdbc771f47a0ed90866abb0a0a06ecc3a158764db1d9f1
     container_name: dependencies-render
     deploy:
       resources:
