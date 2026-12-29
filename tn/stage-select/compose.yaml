@@ -7,7 +7,7 @@ services:
       file: ../_baseline.yaml
       service: baseline
     # An Owned Application, released from its own repo; Renovate keeps tag and digest current.
-    image: ghcr.io/jbruns/stage-select:0.21.1@sha256:ac7dc6c5c404a0a2fa920394c2d82c35ed714eadb7d881da34eb34bfa374042f
+    image: ghcr.io/jbruns/stage-select:0.22.0@sha256:d6c9908e4072f3e8e58525d36775aa16d98c1791ff2b622f7f71d4e7f183cf85
     container_name: stage-select
     # Its own uid (host/identities.tsv) in group media, as each media app Service has (ADR 0009). It writes the
     # Games tree through group gaming, which owns it (host/truenas/storage.yaml).
