@@ -150,6 +150,16 @@
       "prBodyNotes": [
         "If this PR didn't change `sha256`, run `./apply pin <app>` in the appliance's folder and push the new hash before merging. After merging, run `./apply install` with the device connected (its README)."
       ]
+    },
+    {
+      "description": "A Traefik plugin bump restarts Traefik, and every routed Service fails if the plugin does not load: never automerged, patches included",
+      "matchDatasources": [
+        "github-releases"
+      ],
+      "matchPackageNames": [
+        "maxlerebourg/crowdsec-bouncer-traefik-plugin"
+      ],
+      "automerge": false
     }
   ],
   "docker-compose": {
@@ -159,6 +169,17 @@
     ]
   },
   "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Traefik plugins pinned by flag: the module's GitHub repository and its release tag (Traefik downloads the plugin at start; the image bump does not move it)",
+      "managerFilePatterns": [
+        "/^tn/edge/traefik/service\\.yaml$/"
+      ],
+      "matchStrings": [
+        "--experimental\\.plugins\\.[\\w-]+\\.modulename=github\\.com/(?<depName>[\\w.-]+/[\\w.-]+)\\s+- --experimental\\.plugins\\.[\\w-]+\\.version=(?<currentValue>v\\d+\\.\\d+\\.\\d+)\\s"
+      ],
+      "datasourceTemplate": "github-releases"
+    },
     {
       "customType": "regex",
       "description": "Use GitHub Releases for emby/embyserver to filter out beta versions",
