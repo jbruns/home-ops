@@ -6,7 +6,7 @@ exclusive_networks:
   networks:
     main-lan: {bridge: vmbr0}  # untagged: the Proxmox Host's own LAN
     retro: {bridge: vmbr0, tag: 50}  # the retro PC network
-  may_join_several: [102, 101]  # the RetroNAS relay, and the old relay until #760 destroys it
+  may_join_several: [102]  # the RetroNAS relay
 
 interfaces:
   enp1s0:
