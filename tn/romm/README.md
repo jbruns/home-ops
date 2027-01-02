@@ -22,8 +22,8 @@ Address: `https://rmm.<domain>`. Ownfoil, not RomM, serves the Switch titles.
    for v in romm_data romm_cache romm_mariadb_data romm_valkey_data; do sudo docker volume create "$v"; done
    sudo chown 4014:1002 "$(sudo docker volume inspect -f '{{.Mountpoint}}' romm_data)" \
      "$(sudo docker volume inspect -f '{{.Mountpoint}}' romm_cache)"
-   sudo chown 999:999 "$(sudo docker volume inspect -f '{{.Mountpoint}}' romm_mariadb_data)"
-   sudo chown 999:1000 "$(sudo docker volume inspect -f '{{.Mountpoint}}' romm_valkey_data)"
+   sudo chown 2002:2002 "$(sudo docker volume inspect -f '{{.Mountpoint}}' romm_mariadb_data)"
+   sudo chown 2001:2001 "$(sudo docker volume inspect -f '{{.Mountpoint}}' romm_valkey_data)"
    ```
 
 3. Create `games/bios` as `host/truenas/storage.yaml` declares it (mode `2750`, owner operator, group gaming). Put

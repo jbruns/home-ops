@@ -17,8 +17,9 @@ services:
       service: baseline
     image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     container_name: immich-valkey
-    # The image's valkey user; the entrypoint skips its chown + su-exec when not root, so no caps.
-    user: "999:1000"
+    # A container-only ID (host/truenas/identities.yaml), not the image's 999:1000: gid 1000 is the Host's smbadmins.
+    # The entrypoint skips its chown + su-exec when not root, so no caps.
+    user: "2001:2001"
     deploy:
       resources:
         limits:
