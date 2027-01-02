@@ -8,8 +8,9 @@ services:
       service: baseline
     image: mariadb:11.8.10@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     container_name: romm-mariadb
-    # The image's mysql user; the entrypoint skips its chown + gosu when not root, so no caps.
-    user: "999:999"
+    # A container-only ID (host/truenas/identities.yaml), not the image's 999:999: gid 999 is the Host's docker.
+    # The entrypoint skips its chown + gosu when not root, so no caps; /run/mysqld is 1777 in the image.
+    user: "2002:2002"
     deploy:
       resources:
         limits:
@@ -96,6 +97,6 @@ secrets:
 
 volumes:
   mariadb_data:
-    # Holds data, so external (ADR 0010): created, and chowned to 999:999, before the first Deploy.
+    # Holds data, so external (ADR 0010): created, and chowned to 2002:2002, before the first Deploy.
     name: romm_mariadb_data
     external: true

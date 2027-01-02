@@ -69,8 +69,9 @@ services:
     image: caronc/apprise:2.4.0@sha256:f45f635d939ec647b5f99a410020ee8fc17eea122290137072d3b5825af0703f
     restart: unless-stopped
     dns_search: .
-    # The image's apprise user; its startup script skips useradd/chown when not root, so no caps.
-    user: "1000:100"
+    # A container-only ID (host/truenas/identities.yaml), not the image's 1000:100: uid 1000 is the Operator's login.
+    # Its startup script skips useradd/chown when not root and keeps its runtime files in /tmp, so no caps.
+    user: "2003:2003"
     security_opt:
       - no-new-privileges=true
     cap_drop:
@@ -87,9 +88,9 @@ services:
     # The image's VOLUME paths; stateless here (doco-cd sends the URLs with each /notify), so
     # tmpfs rather than anonymous volumes (Baseline item: anonymous-volumes).
     tmpfs:
-      - /attach:uid=1000,gid=100,mode=0700
-      - /config:uid=1000,gid=100,mode=0700
-      - /plugin:uid=1000,gid=100,mode=0700
+      - /attach:uid=2003,gid=2003,mode=0700
+      - /config:uid=2003,gid=2003,mode=0700
+      - /plugin:uid=2003,gid=2003,mode=0700
     labels:
       tier: info
       startup-order: "3"

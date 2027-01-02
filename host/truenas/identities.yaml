@@ -1,5 +1,11 @@
 # Identities: users and groups other than TrueNAS's built-ins and the media identities in ../identities.tsv.
 # See README.md. Users and groups not listed here, and not in identities.tsv, do not exist.
+#
+# Container-only IDs: uids and gids that Services run as and that no Host user or group may take, so a container never
+# runs as, or leaves files owned by, a real Host identity. Each is its own uid and gid:
+#   2001  Valkey (immich, nextcloud, romm)
+#   2002  Postgres and MariaDB (immich, nextcloud, romm, vaultwarden)
+#   2003  apprise (doco-cd)
 
 users:
   operator:

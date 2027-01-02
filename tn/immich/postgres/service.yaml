@@ -9,9 +9,13 @@ services:
       service: baseline
     image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
     container_name: immich-postgres
-    # The image's postgres user; the entrypoint skips its chown + gosu when not root, so no caps. The
-    # data volume must be owned by it before the first Deploy.
-    user: "999:999"
+    # A container-only ID (host/truenas/identities.yaml), not the image's 999:999: gid 999 is the Host's docker.
+    # The entrypoint skips its chown + gosu when not root, and fakes a passwd entry with nss_wrapper, so no caps.
+    # The data volume must be owned by it before the first Deploy.
+    user: "2002:2002"
+    # The image's socket directory is 3775 and owned by 999, so only the image's own user can write it.
+    tmpfs:
+      - /var/run/postgresql:uid=2002,gid=2002,mode=2775,size=1m
     deploy:
       resources:
         limits:
