@@ -4,6 +4,7 @@
 appsec_configs:
   - crowdsecurity/appsec-default
   - homeops/vaultwarden-import
+  - homeops/no-inband-alerts
 labels:
   type: appsec
 listen_addr: 0.0.0.0:7422
