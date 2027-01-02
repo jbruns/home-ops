@@ -1,0 +1,22 @@
+# Repeated AppSec blocks ban the address, even when it keeps tripping the same rule. The hub's
+# crowdsecurity/appsec-vpatch bans only on two different rules within a minute, so a scanner that asks for
+# /.git/config 80 times in five hours was blocked 80 times and never banned. The third block within about
+# 20 minutes bans here. Native rules (protocol errors such as too many arguments) stay out, as in the hub's
+# scenario: they come from a client's request shape, not from a known attack.
+type: leaky
+name: homeops/appsec-repeat
+description: "Detect an address AppSec keeps blocking"
+filter: "evt.Meta.log_type == 'appsec-block' && evt.Meta.rule_name not startsWith 'native_rule'"
+groupby: evt.Meta.source_ip
+capacity: 2
+leakspeed: 10m
+blackhole: 5m
+labels:
+  service: http
+  confidence: 3
+  spoofable: 0
+  classification:
+    - attack.T1190
+  behavior: "http:exploit"
+  label: "Repeatedly blocked by CrowdSec AppSec"
+  remediation: true

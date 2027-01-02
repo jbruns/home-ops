@@ -1,0 +1,10 @@
+# An in-band AppSec match blocks the request without creating an alert of its own. By default every blocked
+# request became one alert: about 550 a day, against a Console quota of 500 a month, with one scanner making
+# 174 in under a minute. The block stands, and the match is still an event, which crowdsecurity/appsec-vpatch
+# and homeops/appsec-repeat (appsec-repeat.yaml) count; the ban either one issues is the alert that is kept.
+# Out-of-band matches never block, so their alerts stay.
+name: homeops/no-inband-alerts
+on_match:
+  - filter: IsInBand == true
+    apply:
+      - CancelAlert()

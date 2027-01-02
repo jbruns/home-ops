@@ -72,10 +72,19 @@ services:
         source: ./vaultwarden-import-appsec.yaml
         target: /etc/crowdsec/appsec-configs/vaultwarden-import.yaml
         read_only: true
+      # In-band matches still block but make no alert each; the bans below are the alerts kept.
+      - type: bind
+        source: ./appsec-no-inband-alerts.yaml
+        target: /etc/crowdsec/appsec-configs/no-inband-alerts.yaml
+        read_only: true
       # Local scenarios, loaded alongside the hub's.
       - type: bind
         source: ./immich-login-bf.yaml
         target: /etc/crowdsec/scenarios/immich-login-bf.yaml
+        read_only: true
+      - type: bind
+        source: ./appsec-repeat.yaml
+        target: /etc/crowdsec/scenarios/appsec-repeat.yaml
         read_only: true
       # Allow Crowdsec to read and parse Traefik access logs
       - traefik_log:/var/log/traefik:ro
