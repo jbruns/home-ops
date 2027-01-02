@@ -3,7 +3,7 @@
 services:
   doco-cd:
     # Pinned by digest: a self-updating deployer must never move on its own (Renovate bumps it).
-    image: ghcr.io/kimdre/doco-cd:0.145.1@sha256:33a8660fdc6670fcbdb101020d80b4a852b0ee86febc0ba9bba2ba0dcfd21173
+    image: ghcr.io/kimdre/doco-cd:0.147.0@sha256:ca76d797dc1d34e9d174caa1e425623baad5e09413dd74031352e98236043ee8
     restart: unless-stopped
     dns_search: .
     security_opt:
